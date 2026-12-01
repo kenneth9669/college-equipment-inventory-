@@ -272,11 +272,13 @@ require_once __DIR__ . '/includes/sidebar.php';
                                         <i class="ti ti-eye icon me-1" aria-hidden="true"></i>
                                         View Equipment Details
                                     </a>
-                                    <a href="edit_equipment.php?id=<?= (int) $equipment['id'] ?>"
-                                       class="btn">
-                                        <i class="ti ti-edit icon me-1" aria-hidden="true"></i>
-                                        Edit
-                                    </a>
+                                    <?php if (isStaffOrAdmin()): ?>
+                                        <a href="edit_equipment.php?id=<?= (int) $equipment['id'] ?>"
+                                           class="btn">
+                                            <i class="ti ti-edit icon me-1" aria-hidden="true"></i>
+                                            Edit
+                                        </a>
+                                    <?php endif; ?>
                                 </div>
                             </div>
                         </div>

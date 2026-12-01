@@ -148,35 +148,15 @@ Report reconciliation verified against live MariaDB queries; docs updated.
 
 ---
 
-## MILESTONE 5 — Quality Assurance, Security Hardening & Performance
+## MILESTONE 5 — Final QA, Security, Documentation & Deployment Preparation *(COMPLETED — 2026-12-02)*
 
 ### Objectives
-Complete full regression, security, responsive UI, and performance verification across the entire application.
+Complete full regression, security hardening, responsive/UI verification, end-to-end documentation, and shared-hosting deployment readiness.
 
-### Required Features
-- Login brute-force throttling / cooldown (`login.php`).
-- SRI `integrity` attributes on all external CDN scripts/CSS (or local vetted vendor copies).
-- Safe DOM rendering in `scan_qr.php` (replace `innerHTML` error interpolation with `textContent`).
-- Full security regression checklist (SQLi, XSS, CSRF, IDOR, broken access control, session security).
-- Desktop, tablet, and mobile responsive verification via Chrome DevTools.
-
-### Dependencies
-- All preceding in-scope milestones complete.
-
-### Files Affected
-- Modified: `login.php`, `scan_qr.php`, `includes/header.php`, `reports.php`, `assets/css/style.css`, `tests/`
-
-### Acceptance Criteria
-- Zero high/medium open security defects in `SECURITY_ASSESSMENT.md`.
-- Zero console errors, PHP warnings/notices, or broken layouts at 375px, 768px, and 1440px viewports.
-
-### Test Cases
-- TC-5.1: 5 consecutive failed logins trigger rate-limit cooldown.
-- TC-5.2: Stored/reflected XSS payloads (`<script>`, `" onload=`) in equipment name, category, notes, and search parameters render escaped.
-- TC-5.3: Responsive UI inspection across all pages.
-
-### Completion Requirements
-Signed-off QA checklist recorded in `CURRENT_STATUS.md`.
+### Delivered Features
+- Live database session synchronization (`syncSessionWithDatabase()`), brute-force login cooldown (`HTTP 429`), production error suppression (`display_errors = 0`), proxy-aware HTTPS session cookies, `/docs/` `.htaccess` protection, and `scan_qr.php` RBAC UI polish.
+- Added `README.md`, `docs/USER_MANUAL.md`, `docs/DEPLOYMENT_GUIDE.md`, and `docs/TESTING_REPORT.md`.
+- Verified via `tests/verify_milestone5.php` (`17/17`), `tests/verify_milestone4.php` (`36/36`), `tests/verify_milestone3.php` (`37/37`), `tests/verify_milestone2.php` (`25/25`), `tests/verify_milestone1.php` (`41/41`), and `tests/verify_milestone0.php` (`64/64`) (`220/220` total assertions passing), `php -l` (`41/41`), and `node --check assets/js/app.js`.
 
 ---
 

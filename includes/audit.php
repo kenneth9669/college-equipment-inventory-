@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Activity Logging / Audit Trail Helper
  *
@@ -6,7 +7,7 @@
  * password hashes, session IDs, or CSRF tokens.
  */
 
-if (basename((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) === basename(__FILE__)) {
+if (PHP_SAPI !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     http_response_code(403);
     exit('Forbidden');
 }

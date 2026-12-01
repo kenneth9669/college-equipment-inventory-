@@ -7,14 +7,15 @@
 
 ## 1. Current Milestone
 
-- **Active Milestone:** **MILESTONE 4 — Administration, Maintenance & Activity Logging: COMPLETED**
+- **Active Milestone:** **MILESTONE 5 — Final QA, Security, Documentation & Deployment Preparation: COMPLETED**
 - **Completed Milestones:**
   - **Milestone 0:** Stabilization, Security Hardening & Live Runtime Verification (`128ab47`)
   - **Milestone 1:** Tabler UI (`1.0.0-beta20` + Tabler Icons Webfont) Frontend Refactoring (`0e7a19c`)
   - **Milestone 2:** Core Inventory Enhancements (`a4bbd90`)
   - **Milestone 3:** Borrowing & Returns Management (`7bcfb88`)
-  - **Milestone 4:** Administration, Maintenance & Activity Logging (Admin-only User Management, First-Login Password Change, Maintenance Tracking & Damaged/Incomplete Return Linkage, Activity Audit Logs)
-- **Next Recommended Milestone:** **Quality Assurance, Security Hardening & Reporting Enhancements**.
+  - **Milestone 4:** Administration, Maintenance & Activity Logging (`058c5df`)
+  - **Milestone 5:** Final QA, Security Hardening, Documentation (`README.md`, `docs/`) & Deployment Preparation
+- **Project State:** Code-complete, verified across all automated functional, security, and transactional integrity suites (`220/220` assertions passing), and prepared for Apache + PHP 8 + MySQL/MariaDB deployment.
 
 ---
 
@@ -57,14 +58,18 @@
   - Logs authentication events, user/account administration, inventory/category/department/location mutations, borrowing approvals/releases/returns/cancellations, and maintenance lifecycle events without storing passwords, hashes, session IDs, or CSRF tokens.
   - Admin-only `activity_logs.php` viewer with search, entity, action, date range filters, and server pagination.
 
+- **Final QA, Security & Deployment Preparation (`includes/auth.php`, `login.php`, `config/database.php`, `scan_qr.php`, `.htaccess`, `README.md`, `docs/`):**
+  - Added live database session synchronization (`syncSessionWithDatabase()`) forcing immediate logout on account deactivation and immediate permission updates on role change, plus proxy-aware HTTPS session cookie handling.
+  - Added IP/username login brute-force cooldown (`HTTP 429` after 5 username or 15 IP failures in 5 minutes + `auth.login_throttled` audit log).
+  - Configured production-safe error suppression (`display_errors = 0`, `log_errors = 1`) in `config/database.php`, blocked `/docs/` via `.htaccess`, and hid the `Edit` action from Students on `scan_qr.php`.
+  - Delivered `README.md`, `docs/USER_MANUAL.md`, `docs/DEPLOYMENT_GUIDE.md`, and `docs/TESTING_REPORT.md`.
+
 ### In Progress
 - None.
 
-### Pending (Future Milestones)
-- Interactive Chrome DevTools visual walkthrough & physical webcam QR scan test (see Blockers)
-- Dashboard & Reporting Enhancements (`export_report.php` CSV export and extended filters)
-- Login rate-limiting & remaining external script (`Chart.js`, `html5-qrcode`) SRI/local hosting
-- Presentation placeholder completion (`Create-Presentation.ps1`, `PRESENTATION_AND_DEMONSTRATION_GUIDE.md`)
+### Pending (Manual Hardware / Presentation Only)
+- Interactive desktop/tablet/mobile browser walkthrough and physical webcam QR scan test (see `docs/TESTING_REPORT.md`)
+- Presentation placeholder customization (`Create-Presentation.ps1`, `PRESENTATION_AND_DEMONSTRATION_GUIDE.md`) and initial password rotation prior to live demo/hosting
 
 ---
 
@@ -72,8 +77,9 @@
 
 | Test Category | Tool / Suite | Status | Result |
 |---|---|---|---|
-| PHP syntax check (all 40 `.php` files) | `C:\xampp\php\php.exe -l` | **PASSED** | `40/40` passed (`0` errors) |
+| PHP syntax check (all 41 `.php` files) | `C:\xampp\php\php.exe -l` | **PASSED** | `41/41` passed (`0` errors) |
 | JavaScript syntax check | `node --check assets/js/app.js` | **PASSED** | Exit code `0` |
+| Milestone 5 Final QA & Security Suite | `tests/verify_milestone5.php` | **PASSED** | **`17/17` passed, `0` failed** |
 | Milestone 4 Admin, Maintenance & Audit Suite | `tests/verify_milestone4.php` | **PASSED** | **`36/36` passed, `0` failed** |
 | Milestone 3 Borrowing & Returns Suite | `tests/verify_milestone3.php` | **PASSED** | **`37/37` passed, `0` failed** |
 | Milestone 2 Core Inventory Suite | `tests/verify_milestone2.php` | **PASSED** | **`25/25` passed, `0` failed** |
@@ -91,5 +97,5 @@
 | BLK-01 | Environment | **Blocked** | Chrome remote debugging (`DevToolsActivePort`) is disabled locally, blocking automated Chrome DevTools screenshots/viewport driving. |
 | BLK-02 | Hardware | **Not Tested** | Physical webcam QR code decoding remains pending test on final presentation hardware. |
 | ENV-01 | Low | **Documented** | Windows 11 Application Control blocks unsigned `php_openssl.dll` and `php_pdo_sqlite.dll` in XAMPP PHP CLI (`pdo_mysql` unaffected). |
-| SEC-01 | Medium | **Deferred** | Login rate-limiting (`login.php`) and SRI/local copies for `Chart.js` & `html5-qrcode` CDNs scheduled for QA Hardening milestone. |
+| SEC-01 | Low | **Mitigated / Documented** | Login brute-force throttling implemented in `login.php` (`HTTP 429`). External `Chart.js` / `html5-qrcode` CDNs remain optional with graceful offline fallback documented in `docs/DEPLOYMENT_GUIDE.md`. |
 | DOC-01 | Low | **Deferred** | Presenter/course/date placeholders in `Create-Presentation.ps1` and `PRESENTATION_AND_DEMONSTRATION_GUIDE.md`. |

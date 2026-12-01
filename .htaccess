@@ -16,10 +16,10 @@ DirectoryIndex index.php
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
 </IfModule>
 
-# 4. Block direct HTTP access to internal/sensitive directories (.git, config, includes, sql, tests)
+# 4. Block direct HTTP access to internal/sensitive directories (.git, config, docs, includes, sql, tests)
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    RewriteRule ^(?:\.git|config|includes|sql|tests)(?:/|$) - [F,L,NC]
+    RewriteRule ^(?:\.git|config|docs|includes|sql|tests)(?:/|$) - [F,L,NC]
 </IfModule>
 
 # 5. Block direct HTTP access to dotfiles, SQL dumps, docs, scripts, presentations, and local configs

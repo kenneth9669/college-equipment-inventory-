@@ -44,7 +44,9 @@ function startSecureSession(): void
 
     ini_set('session.use_strict_mode', '1');
 
-    $isHttps = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || ((int) ($_SERVER['SERVER_PORT'] ?? 0) === 443)
+        || (strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https');
 
     session_set_cookie_params([
         'lifetime' => 0,
@@ -126,6 +128,57 @@ function mustChangePassword(): bool
     return !empty($_SESSION['must_change_password']);
 }
 
+/**
+ * Synchronizes active session state (`is_active`, `role`, `full_name`, `must_change_password`)
+ * with MariaDB so deactivated users are logged out immediately on their next request.
+ */
+function syncSessionWithDatabase(): void
+{
+    global $pdo;
+    if (!($pdo instanceof PDO)) {
+        $dbFile = __DIR__ . '/../config/database.php';
+        if (is_file($dbFile)) {
+            require_once $dbFile;
+        }
+    }
+
+    if (!($pdo instanceof PDO) || !isset($_SESSION['admin_id'])) {
+        return;
+    }
+
+    try {
+        $stmt = $pdo->prepare(
+            'SELECT id, username, full_name, role, is_active, must_change_password
+             FROM admins
+             WHERE id = :id
+             LIMIT 1'
+        );
+        $stmt->execute([':id' => (int) $_SESSION['admin_id']]);
+        $row = $stmt->fetch();
+
+        if (!$row || (int) ($row['is_active'] ?? 0) !== 1) {
+            logoutAdmin();
+            startSecureSession();
+            $_SESSION['flash_error'] = 'Your account has been deactivated or removed. Please contact an administrator.';
+            header('Location: login.php');
+            exit;
+        }
+
+        $_SESSION['admin_username'] = (string) $row['username'];
+        $fullName = isset($row['full_name']) ? trim((string) $row['full_name']) : '';
+        $_SESSION['admin_full_name'] = $fullName !== '' ? $fullName : (string) $row['username'];
+
+        $role = (string) ($row['role'] ?? 'Administrator');
+        if (in_array($role, ALLOWED_USER_ROLES, true)) {
+            $_SESSION['user_role'] = $role;
+        }
+
+        $_SESSION['must_change_password'] = ((int) ($row['must_change_password'] ?? 0) === 1);
+    } catch (PDOException $e) {
+        error_log('Session DB sync error: ' . $e->getMessage());
+    }
+}
+
 function requireAdminLogin(): void
 {
     if (!isAdminLoggedIn()) {
@@ -133,6 +186,8 @@ function requireAdminLogin(): void
         header('Location: login.php');
         exit;
     }
+
+    syncSessionWithDatabase();
 
     $currentScript = basename((string) ($_SERVER['PHP_SELF'] ?? ''));
     if (mustChangePassword() && !in_array($currentScript, ['profile.php', 'logout.php'], true)) {

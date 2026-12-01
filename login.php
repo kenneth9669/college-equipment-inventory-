@@ -38,7 +38,41 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $loginError = 'Please enter both your username and password.';
     } else {
         try {
-            $stmt = $pdo->prepare(
+            // Brute-force cooldown: block after 5 failed attempts for this username
+            // (or 15 failed attempts from the same IP) within the last 5 minutes.
+            $clientIp = isset($_SERVER['REMOTE_ADDR']) ? mb_substr(trim((string) $_SERVER['REMOTE_ADDR']), 0, 45) : '';
+            $rateStmt = $pdo->prepare(
+                "SELECT
+                    SUM(CASE WHEN actor_username = :uname THEN 1 ELSE 0 END) AS user_fails,
+                    SUM(CASE WHEN :ip <> '' AND ip_address = :ip_match THEN 1 ELSE 0 END) AS ip_fails
+                 FROM activity_logs
+                 WHERE action = 'auth.login_failed'
+                   AND created_at >= DATE_SUB(NOW(), INTERVAL 5 MINUTE)"
+            );
+            $rateStmt->execute([
+                ':uname'    => mb_substr($username, 0, 50),
+                ':ip'       => $clientIp,
+                ':ip_match' => $clientIp,
+            ]);
+            $rateRow = $rateStmt->fetch();
+            $userFails = (int) ($rateRow['user_fails'] ?? 0);
+            $ipFails = (int) ($rateRow['ip_fails'] ?? 0);
+
+            if ($userFails >= 5 || $ipFails >= 15) {
+                http_response_code(429);
+                $loginError = 'Too many failed login attempts. Please wait 5 minutes before trying again.';
+                logActivity(
+                    $pdo,
+                    'auth.login_throttled',
+                    'user',
+                    null,
+                    'Login rate limit triggered for username "' . mb_substr($username, 0, 50) . '".',
+                    null,
+                    mb_substr($username, 0, 50),
+                    ''
+                );
+            } else {
+                $stmt = $pdo->prepare(
                 'SELECT id, username, full_name, role, is_active, must_change_password, password_hash
                  FROM admins
                  WHERE username = :username
@@ -103,6 +137,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     $username,
                     $admin ? (string) ($admin['role'] ?? '') : ''
                 );
+            }
             }
         } catch (PDOException $e) {
             error_log('Admin login query error: ' . $e->getMessage());

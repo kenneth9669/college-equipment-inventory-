@@ -4,6 +4,20 @@ All notable project milestones, assessments, and implementation changes are reco
 
 ---
 
+## [1.0.0] — 2026-12-02 — Milestone 5: Final QA, Security & Deployment Preparation
+
+### Security & Integrity Hardening
+- Added `syncSessionWithDatabase()` in `includes/auth.php` (executed inside `requireAdminLogin()`) to immediately log out deactivated users on their next request and synchronize role / `must_change_password` changes live from MariaDB, plus reverse-proxy-aware HTTPS cookie flags (`X-Forwarded-Proto` / port `443`).
+- Added sliding 5-minute login brute-force throttling (`HTTP 429` after 5 username failures or 15 IP failures + `auth.login_throttled` audit log) in `login.php`.
+- Enforced production-safe error suppression (`display_errors = 0`, `display_startup_errors = 0`, `log_errors = 1`) in `config/database.php`.
+- Blocked direct HTTP access to `/docs/` in `.htaccess`, standardized the direct-access guard in `includes/audit.php`, and hid the Staff/Admin `Edit` button from Students on `scan_qr.php`.
+
+### Documentation & Verification
+- Added `README.md`, `docs/USER_MANUAL.md`, `docs/DEPLOYMENT_GUIDE.md`, and `docs/TESTING_REPORT.md`, and updated `CURRENT_STATUS.md`, `CHANGELOG.md`, and `DEVELOPMENT_ROADMAP.md`.
+- Added `tests/verify_milestone5.php` (`17/17` passed), updated cleanup in `tests/verify_milestone3.php` for `maintenance_records` foreign keys, and re-verified all six suites sequentially (`220/220` assertions passed), `41/41` PHP lint checks, and `node --check assets/js/app.js`.
+
+---
+
 ## [0.6.0] — 2026-12-02 — Milestone 4: Administration, Maintenance & Activity Logging
 
 ### Database Migration & Schema

@@ -15,6 +15,15 @@ if (PHP_SAPI !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE
     exit('Forbidden');
 }
 
+$appEnv = getenv('CEI_APP_ENV') !== false ? strtolower((string) getenv('CEI_APP_ENV')) : 'production';
+if ($appEnv !== 'development' && $appEnv !== 'local') {
+    ini_set('display_errors', '0');
+    ini_set('display_startup_errors', '0');
+}
+ini_set('log_errors', '1');
+
+global $pdo;
+
 $dbConfig = [
     'host'    => getenv('CEI_DB_HOST') !== false ? (string) getenv('CEI_DB_HOST') : '127.0.0.1',
     'port'    => getenv('CEI_DB_PORT') !== false ? (string) getenv('CEI_DB_PORT') : '3306',
