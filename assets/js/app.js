@@ -12,6 +12,8 @@
 
 document.addEventListener('DOMContentLoaded', () => {
     initTablerDeleteModals();
+    initRejectBorrowingModal();
+    initBorrowingFormValidation();
     initDeleteConfirmations();
     initQuantityAndAvailabilityValidation();
     initPasswordConfirmation();
@@ -186,6 +188,100 @@ function populateEntityDeleteMessage(containerEl, entityName, assignedCount) {
 }
 
 /**
+ * 2b. Tabler Reject Borrowing Request Modal (#rejectBorrowingModal)
+ */
+function initRejectBorrowingModal() {
+    if (typeof bootstrap === 'undefined' || !bootstrap.Modal) {
+        return;
+    }
+
+    const modalEl = document.getElementById('rejectBorrowingModal');
+    if (!modalEl) {
+        return;
+    }
+
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    const idInput = document.getElementById('modalRejectBorrowingId');
+    const refSpan = document.getElementById('modalRejectBorrowingRef');
+    const remarksInput = document.getElementById('modalRejectRemarks');
+
+    document.querySelectorAll('[data-reject-borrowing]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const reqId = btn.getAttribute('data-request-id') || '';
+            const reqRef = btn.getAttribute('data-request-ref') || '';
+            if (!reqId || !idInput) return;
+
+            idInput.value = reqId;
+            if (refSpan) refSpan.textContent = reqRef;
+            if (remarksInput) remarksInput.value = '';
+            modal.show();
+        });
+    });
+}
+
+/**
+ * 2c. Borrowing Request Form Validation (submit_borrowing.php)
+ */
+function initBorrowingFormValidation() {
+    const eqSelect = document.getElementById('borrowEquipmentSelect');
+    const qtyInput = document.getElementById('requested_qty');
+    const hintEl = document.getElementById('borrowAvailableHint');
+    const qtyFeedback = document.getElementById('requestedQtyFeedback');
+    const borrowDateInput = document.getElementById('borrow_date');
+    const returnDateInput = document.getElementById('expected_return_date');
+
+    if (eqSelect && qtyInput) {
+        const syncBorrowQty = () => {
+            const opt = eqSelect.options[eqSelect.selectedIndex];
+            const avail = opt ? parseInt(opt.getAttribute('data-available-qty') || '', 10) : NaN;
+            const reqQty = parseInt(qtyInput.value, 10);
+
+            if (!Number.isNaN(avail) && avail > 0) {
+                qtyInput.setAttribute('max', String(avail));
+                if (hintEl) {
+                    hintEl.textContent = `Currently available stock for selected item: ${avail} unit(s).`;
+                }
+            } else {
+                qtyInput.removeAttribute('max');
+            }
+
+            if (qtyInput.value === '') {
+                qtyInput.setCustomValidity('');
+            } else if (Number.isNaN(reqQty) || reqQty < 1) {
+                qtyInput.setCustomValidity('Requested quantity must be at least 1.');
+                if (qtyFeedback) qtyFeedback.textContent = 'Requested quantity must be at least 1.';
+            } else if (!Number.isNaN(avail) && reqQty > avail) {
+                qtyInput.setCustomValidity(`Requested quantity cannot exceed available stock (${avail}).`);
+                if (qtyFeedback) qtyFeedback.textContent = `Requested quantity cannot exceed available stock (${avail}).`;
+            } else {
+                qtyInput.setCustomValidity('');
+            }
+        };
+
+        eqSelect.addEventListener('change', syncBorrowQty);
+        qtyInput.addEventListener('input', syncBorrowQty);
+        syncBorrowQty();
+    }
+
+    if (borrowDateInput && returnDateInput) {
+        const syncDates = () => {
+            if (borrowDateInput.value) {
+                returnDateInput.setAttribute('min', borrowDateInput.value);
+            }
+            if (borrowDateInput.value && returnDateInput.value && returnDateInput.value < borrowDateInput.value) {
+                returnDateInput.setCustomValidity('Expected Return Date must be on or after the Borrow Date.');
+            } else {
+                returnDateInput.setCustomValidity('');
+            }
+        };
+
+        borrowDateInput.addEventListener('change', syncDates);
+        returnDateInput.addEventListener('change', syncDates);
+        syncDates();
+    }
+}
+
+/**
  * 3. Fallback Delete Confirmation Dialog
  */
 function initDeleteConfirmations() {
@@ -339,6 +435,7 @@ function initFormValidation() {
         '#modalDeleteCategoryForm',
         '#modalDeleteDepartmentForm',
         '#modalDeleteLocationForm',
+        '#modalRejectBorrowingForm',
     ].join(', ');
 
     const forms = document.querySelectorAll(`form.needs-validation, ${modalForms}`);

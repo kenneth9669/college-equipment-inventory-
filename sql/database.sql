@@ -1,7 +1,7 @@
 -- ============================================================
 -- College Equipment Inventory Management System
 -- Complete Database Setup Script (MySQL / MariaDB 10.11+)
--- File: sql/database.sql (Includes Milestone 2 Core Inventory Schema)
+-- File: sql/database.sql (Includes Milestone 2 & Milestone 3 Schema)
 -- ============================================================
 
 CREATE DATABASE IF NOT EXISTS `college_equipment_inventory`
@@ -11,21 +11,7 @@ CREATE DATABASE IF NOT EXISTS `college_equipment_inventory`
 USE `college_equipment_inventory`;
 
 -- ============================================================
--- Table 1: admins
--- ============================================================
-CREATE TABLE IF NOT EXISTS `admins` (
-  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `username` VARCHAR(50) NOT NULL,
-  `full_name` VARCHAR(100) DEFAULT NULL,
-  `email` VARCHAR(150) DEFAULT NULL,
-  `password_hash` VARCHAR(255) NOT NULL,
-  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_admins_username` (`username`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- ============================================================
--- Table 2: categories
+-- Table 1: categories
 -- ============================================================
 CREATE TABLE IF NOT EXISTS `categories` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -37,7 +23,7 @@ CREATE TABLE IF NOT EXISTS `categories` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
--- Table 3: departments
+-- Table 2: departments
 -- ============================================================
 CREATE TABLE IF NOT EXISTS `departments` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -49,6 +35,29 @@ CREATE TABLE IF NOT EXISTS `departments` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_departments_code` (`code`),
   UNIQUE KEY `uq_departments_name` (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- Table 3: admins (Multi-role accounts: Administrator, Staff, Student)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS `admins` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `username` VARCHAR(50) NOT NULL,
+  `full_name` VARCHAR(100) DEFAULT NULL,
+  `email` VARCHAR(150) DEFAULT NULL,
+  `role` ENUM('Administrator', 'Staff', 'Student') NOT NULL DEFAULT 'Administrator',
+  `department_id` INT UNSIGNED DEFAULT NULL,
+  `id_number` VARCHAR(50) DEFAULT NULL,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `password_hash` VARCHAR(255) NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_admins_username` (`username`),
+  KEY `idx_admins_role` (`role`),
+  KEY `idx_admins_department_id` (`department_id`),
+  CONSTRAINT `fk_admins_department`
+    FOREIGN KEY (`department_id`) REFERENCES `departments` (`id`)
+    ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
@@ -107,12 +116,121 @@ CREATE TABLE IF NOT EXISTS `equipment_records` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
+-- Table 6: borrowing_requests
+-- ============================================================
+CREATE TABLE IF NOT EXISTS `borrowing_requests` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `reference_no` VARCHAR(40) NOT NULL,
+  `borrower_id` INT UNSIGNED NOT NULL,
+  `equipment_id` INT UNSIGNED NOT NULL,
+  `requested_qty` INT UNSIGNED NOT NULL,
+  `released_qty` INT UNSIGNED NOT NULL DEFAULT 0,
+  `returned_good_qty` INT UNSIGNED NOT NULL DEFAULT 0,
+  `returned_damaged_qty` INT UNSIGNED NOT NULL DEFAULT 0,
+  `returned_incomplete_qty` INT UNSIGNED NOT NULL DEFAULT 0,
+  `purpose` VARCHAR(255) NOT NULL,
+  `borrow_date` DATE NOT NULL,
+  `expected_return_date` DATE NOT NULL,
+  `request_remarks` TEXT DEFAULT NULL,
+  `status` ENUM('Pending', 'Approved', 'Rejected', 'Released', 'Partially Returned', 'Returned', 'Cancelled') NOT NULL DEFAULT 'Pending',
+  `reviewed_by` INT UNSIGNED DEFAULT NULL,
+  `reviewed_at` TIMESTAMP NULL DEFAULT NULL,
+  `review_remarks` TEXT DEFAULT NULL,
+  `released_by` INT UNSIGNED DEFAULT NULL,
+  `released_at` TIMESTAMP NULL DEFAULT NULL,
+  `release_remarks` TEXT DEFAULT NULL,
+  `cancelled_at` TIMESTAMP NULL DEFAULT NULL,
+  `completed_at` TIMESTAMP NULL DEFAULT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_borrowing_reference_no` (`reference_no`),
+  KEY `idx_br_borrower_id` (`borrower_id`),
+  KEY `idx_br_equipment_id` (`equipment_id`),
+  KEY `idx_br_status` (`status`),
+  KEY `idx_br_expected_return` (`expected_return_date`),
+  KEY `idx_br_created_at` (`created_at`),
+  CONSTRAINT `fk_br_borrower`
+    FOREIGN KEY (`borrower_id`) REFERENCES `admins` (`id`)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT `fk_br_equipment`
+    FOREIGN KEY (`equipment_id`) REFERENCES `equipment_records` (`id`)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT `fk_br_reviewed_by`
+    FOREIGN KEY (`reviewed_by`) REFERENCES `admins` (`id`)
+    ON UPDATE CASCADE ON DELETE SET NULL,
+  CONSTRAINT `fk_br_released_by`
+    FOREIGN KEY (`released_by`) REFERENCES `admins` (`id`)
+    ON UPDATE CASCADE ON DELETE SET NULL,
+  CONSTRAINT `chk_br_quantities`
+    CHECK (
+      `requested_qty` >= 1
+      AND `released_qty` <= `requested_qty`
+      AND (`returned_good_qty` + `returned_damaged_qty` + `returned_incomplete_qty`) <= `released_qty`
+    ),
+  CONSTRAINT `chk_br_dates`
+    CHECK (`expected_return_date` >= `borrow_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- Table 7: borrowing_releases
+-- ============================================================
+CREATE TABLE IF NOT EXISTS `borrowing_releases` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `borrowing_request_id` INT UNSIGNED NOT NULL,
+  `equipment_id` INT UNSIGNED NOT NULL,
+  `released_by` INT UNSIGNED NOT NULL,
+  `qty_released` INT UNSIGNED NOT NULL,
+  `remarks` TEXT DEFAULT NULL,
+  `released_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_brel_request_id` (`borrowing_request_id`),
+  KEY `idx_brel_equipment_id` (`equipment_id`),
+  KEY `idx_brel_released_by` (`released_by`),
+  CONSTRAINT `fk_brel_request`
+    FOREIGN KEY (`borrowing_request_id`) REFERENCES `borrowing_requests` (`id`)
+    ON UPDATE CASCADE ON DELETE CASCADE,
+  CONSTRAINT `fk_brel_equipment`
+    FOREIGN KEY (`equipment_id`) REFERENCES `equipment_records` (`id`)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT `fk_brel_user`
+    FOREIGN KEY (`released_by`) REFERENCES `admins` (`id`)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT `chk_brel_qty` CHECK (`qty_released` >= 1)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- Table 8: borrowing_returns
+-- ============================================================
+CREATE TABLE IF NOT EXISTS `borrowing_returns` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `borrowing_request_id` INT UNSIGNED NOT NULL,
+  `equipment_id` INT UNSIGNED NOT NULL,
+  `received_by` INT UNSIGNED NOT NULL,
+  `qty_returned` INT UNSIGNED NOT NULL,
+  `return_condition` ENUM('Good', 'Damaged', 'Incomplete') NOT NULL,
+  `remarks` TEXT DEFAULT NULL,
+  `returned_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_bret_request_id` (`borrowing_request_id`),
+  KEY `idx_bret_equipment_id` (`equipment_id`),
+  KEY `idx_bret_received_by` (`received_by`),
+  KEY `idx_bret_condition` (`return_condition`),
+  CONSTRAINT `fk_bret_request`
+    FOREIGN KEY (`borrowing_request_id`) REFERENCES `borrowing_requests` (`id`)
+    ON UPDATE CASCADE ON DELETE CASCADE,
+  CONSTRAINT `fk_bret_equipment`
+    FOREIGN KEY (`equipment_id`) REFERENCES `equipment_records` (`id`)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT `fk_bret_user`
+    FOREIGN KEY (`received_by`) REFERENCES `admins` (`id`)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT `chk_bret_qty` CHECK (`qty_returned` >= 1)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
 -- Sample Seed Data (Safe to re-run using INSERT IGNORE)
 -- ============================================================
-
--- Sample Administrator (Default login for local dev: admin / Admin@123)
-INSERT IGNORE INTO `admins` (`id`, `username`, `full_name`, `email`, `password_hash`) VALUES
-(1, 'admin', 'System Administrator', 'admin@college.edu', '$2y$12$7vW/dY7aDHh7HubyY2ZYVe27m18FFWfI5BM/hTaGEPvkrW8bwT29.');
 
 -- Sample Categories
 INSERT IGNORE INTO `categories` (`id`, `name`, `description`) VALUES
@@ -129,6 +247,12 @@ INSERT IGNORE INTO `departments` (`id`, `code`, `name`, `description`) VALUES
 (3, 'NETOPS', 'Network & Infrastructure Office', 'Campus server rooms, switches, and core network infrastructure'),
 (4, 'ENGSCI', 'Engineering & Sciences Department', 'Electronics, physics, and engineering instructional laboratories'),
 (5, 'AVMEDIA', 'Audio-Visual & Media Services', 'Campus event sound systems, microphones, and media equipment');
+
+-- Sample Accounts (Local dev defaults: admin/Admin@123, staff/Staff@123, student/Student@123)
+INSERT IGNORE INTO `admins` (`id`, `username`, `full_name`, `email`, `role`, `department_id`, `id_number`, `is_active`, `password_hash`) VALUES
+(1, 'admin', 'System Administrator', 'admin@college.edu', 'Administrator', 1, 'ADM-2026-001', 1, '$2y$12$7vW/dY7aDHh7HubyY2ZYVe27m18FFWfI5BM/hTaGEPvkrW8bwT29.'),
+(2, 'staff', 'Laboratory Staff Member', 'staff@college.edu', 'Staff', 1, 'EMP-2026-001', 1, '$2y$12$8eWkqwdubPzVnpSpxkq6tOnj3tAMHO4AXzO.SZnz1yVSpMa/./m9e'),
+(3, 'student', 'Sample College Student', 'student@college.edu', 'Student', 1, 'STU-2026-001', 1, '$2y$12$Bp/NzC/F42ICgK6D6XM1GO5Z/l9fa.e7vO7jL2gYyCcAqNo/fJDH.');
 
 -- Sample Structured Locations
 INSERT IGNORE INTO `locations` (`id`, `building`, `room`, `storage_area`, `notes`) VALUES

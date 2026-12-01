@@ -78,7 +78,7 @@ if (!function_exists('renderTopNavbar')) {
                             <div class="d-none d-xl-block ps-2">
                                 <div class="fw-medium"><?= e($fullName) ?></div>
                                 <div class="mt-1 small text-secondary d-flex align-items-center gap-1">
-                                    <span class="badge bg-blue-lt"><?= e($roleLabel) ?></span>
+                                    <span class="badge <?= e(getRoleBadgeClass($roleLabel)) ?>"><?= e($roleLabel) ?></span>
                                     <span>@<?= e($username) ?></span>
                                 </div>
                             </div>

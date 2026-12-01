@@ -139,19 +139,25 @@ check('Admin login succeeds', $loginPost['status'] === 302);
 
 // 3. Verify all 10 authenticated pages: Tabler shell, sibling order, active nav, zero legacy Bootstrap icons
 $expectedActiveMap = [
-    '/dashboard.php'            => 'dashboard.php',
-    '/equipment.php'            => 'equipment.php',
-    '/add_equipment.php'        => 'add_equipment.php',
-    '/archived_equipment.php'   => 'archived_equipment.php',
-    '/view_equipment.php?id=1'  => 'equipment.php',
-    '/edit_equipment.php?id=1'  => 'equipment.php',
-    '/delete_equipment.php?id=1'=> 'equipment.php',
-    '/categories.php'           => 'categories.php',
-    '/departments.php'          => 'departments.php',
-    '/locations.php'            => 'locations.php',
-    '/reports.php'              => 'reports.php',
-    '/scan_qr.php'              => 'scan_qr.php',
-    '/profile.php'              => 'profile.php',
+    '/dashboard.php'             => 'dashboard.php',
+    '/my_borrowings.php'         => 'my_borrowings.php',
+    '/submit_borrowing.php'      => 'submit_borrowing.php',
+    '/manage_borrowings.php'     => 'manage_borrowings.php',
+    '/release_equipment.php'     => 'release_equipment.php',
+    '/returns.php'               => 'returns.php',
+    '/borrowing_history.php'     => 'borrowing_history.php',
+    '/equipment.php'             => 'equipment.php',
+    '/add_equipment.php'         => 'add_equipment.php',
+    '/archived_equipment.php'    => 'archived_equipment.php',
+    '/view_equipment.php?id=1'   => 'equipment.php',
+    '/edit_equipment.php?id=1'   => 'equipment.php',
+    '/delete_equipment.php?id=1' => 'equipment.php',
+    '/categories.php'            => 'categories.php',
+    '/departments.php'           => 'departments.php',
+    '/locations.php'             => 'locations.php',
+    '/reports.php'               => 'reports.php',
+    '/scan_qr.php'               => 'scan_qr.php',
+    '/profile.php'               => 'profile.php',
 ];
 
 foreach ($expectedActiveMap as $route => $expectedActiveHref) {
@@ -295,6 +301,11 @@ $validPostFiles = [
     'departments.php',
     'locations.php',
     'profile.php',
+    'submit_borrowing.php',
+    'my_borrowings.php',
+    'manage_borrowings.php',
+    'release_equipment.php',
+    'returns.php',
 ];
 $invalidPostActions = [];
 foreach (array_keys($discoveredPostTargets) as $act) {

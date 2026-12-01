@@ -11,7 +11,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/helpers.php';
-requireAdminLogin();
+requireRole(['Administrator', 'Staff']);
 
 require_once __DIR__ . '/includes/csrf.php';
 require_once __DIR__ . '/config/database.php';

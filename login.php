@@ -38,25 +38,33 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     } else {
         try {
             $stmt = $pdo->prepare(
-                'SELECT id, username, full_name, password_hash FROM admins WHERE username = :username LIMIT 1'
+                'SELECT id, username, full_name, role, is_active, password_hash
+                 FROM admins
+                 WHERE username = :username
+                 LIMIT 1'
             );
             $stmt->execute([':username' => $username]);
             $admin = $stmt->fetch();
 
             if ($admin && password_verify($password, (string) $admin['password_hash'])) {
-                loginAdmin(
-                    (int) $admin['id'],
-                    (string) $admin['username'],
-                    isset($admin['full_name']) ? (string) $admin['full_name'] : null
-                );
-                $_SESSION['flash_success'] = 'Welcome back, ' . (string) $admin['username'] . '!';
+                if ((int) ($admin['is_active'] ?? 1) !== 1) {
+                    $loginError = 'This account has been deactivated. Please contact an administrator.';
+                } else {
+                    loginUser(
+                        (int) $admin['id'],
+                        (string) $admin['username'],
+                        (string) ($admin['role'] ?? 'Administrator'),
+                        isset($admin['full_name']) ? (string) $admin['full_name'] : null
+                    );
+                    $_SESSION['flash_success'] = 'Welcome back, ' . (string) $admin['username'] . '!';
 
-                header('Location: dashboard.php');
-                exit;
+                    header('Location: dashboard.php');
+                    exit;
+                }
+            } else {
+                // Generic error message prevents revealing whether the username exists
+                $loginError = 'Invalid username or password.';
             }
-
-            // Generic error message prevents revealing whether the username exists
-            $loginError = 'Invalid username or password.';
         } catch (PDOException $e) {
             error_log('Admin login query error: ' . $e->getMessage());
             $loginError = 'Unable to sign in right now. Please try again later.';
@@ -113,9 +121,9 @@ require_once __DIR__ . '/includes/header.php';
 
     <div class="card card-md">
         <div class="card-body">
-            <h1 class="h2 text-center mb-2">Administrator Login</h1>
+            <h1 class="h2 text-center mb-2">Account Login</h1>
             <p class="text-secondary text-center small mb-4">
-                Sign in with your authorized administrator credentials
+                Sign in with your Administrator, Staff, or Student account
             </p>
 
             <form method="POST" action="login.php" class="needs-validation" novalidate>

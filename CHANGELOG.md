@@ -4,39 +4,47 @@ All notable project milestones, assessments, and implementation changes are reco
 
 ---
 
-## [0.4.0] — 2026-12-02 — Milestone 2: Core Inventory Enhancements
+## [0.5.0] — 2026-12-02 — Milestone 3: Borrowing & Returns Management
 
-### Database Migration & Integrity
-- Created pre-migration backup (`sql/backups/pre_milestone2_backup.sql`, gitignored) and applied idempotent additive migration `sql/migrations/001_milestone2_core_inventory.sql` (also reflected in `sql/database.sql`).
-- Added `departments` (`code`, `name`, `description`) and `locations` (`building`, `room`, `storage_area`, `notes`, composite unique tuple) tables with baseline seed entries preserving all existing equipment records.
-- Added `department_id`, `location_id`, `total_qty`, `available_qty`, and `archived_at` to `equipment_records` with indexes, `ON UPDATE CASCADE ON DELETE RESTRICT` foreign keys, and `chk_equipment_quantities` (`total_qty >= 1 AND available_qty <= total_qty`).
+### Database Migration & Multi-Role Accounts
+- Saved pre-migration backup (`sql/backups/pre_milestone3_backup.sql`, gitignored) and applied idempotent migration `sql/migrations/002_milestone3_borrowing_returns.sql` (also synchronized in `sql/database.sql`).
+- Extended `admins` with `role` (`Administrator`, `Staff`, `Student`), `department_id`, `id_number`, and `is_active`, preserving the primary `admin` account and seeding `staff` (`Staff@123`) and `student` (`Student@123`) test accounts.
+- Added `borrowing_requests`, `borrowing_releases`, and `borrowing_returns` tables with foreign keys, indexes, quantity/date `CHECK` constraints, and audit timestamps.
 
-### Features & Modules
-- Added `departments.php` (Department CRUD, search, active/archived counts, and safe delete protection).
-- Added `locations.php` (Building -> Room/Laboratory -> Cabinet/Storage CRUD, building filter, search, transactional `equipment_records.location` label synchronization, and safe delete protection).
-- Upgraded `includes/helpers.php` (`deriveAvailabilityStatus()`, `getAvailabilitySqlCase()`, `getAvailabilityBadgeClass()`, `formatStructuredLocation()`) and `includes/sidebar.php`.
-- Upgraded `add_equipment.php`, `edit_equipment.php`, and `view_equipment.php` with department/location selectors, `total_qty` / `available_qty` validation, live derived availability preview, and archive/restore controls.
-- Converted `delete_equipment.php` to non-destructive soft archiving (`archived_at = CURRENT_TIMESTAMP`) and added `archived_equipment.php` for viewing, filtering, and restoring archived items.
-- Upgraded `equipment.php` and `assets/js/app.js` with multi-criteria search/filtering (department, structured location, category, derived availability, condition) and server-side pagination preserving filters across pages.
-- Updated `dashboard.php`, `reports.php`, `scan_qr.php`, and `categories.php` to calculate live active-only (`archived_at IS NULL`) KPIs, unit totals, and department/location breakdowns.
+### Authentication, RBAC & Helpers
+- Upgraded `includes/auth.php` with `loginUser()`, `getCurrentUserId()`, `getCurrentUserRole()`, `hasRole()`, `isStaffOrAdmin()`, and server-side `requireRole()` returning HTTP 403 Forbidden for unauthorized roles.
+- Enforced `requireRole(['Administrator', 'Staff'])` on `add_equipment.php`, `edit_equipment.php`, `delete_equipment.php`, `archived_equipment.php`, `categories.php`, `departments.php`, `locations.php`, and `reports.php`, and updated `includes/sidebar.php`, `includes/header.php`, `login.php`, `profile.php`, `equipment.php`, and `view_equipment.php` for multi-role support.
+- Added `deriveBorrowingDisplayStatus()`, `getBorrowingStatusSqlCase()`, `getBorrowingStatusBadgeClass()`, `getReturnConditionBadgeClass()`, `getRoleBadgeClass()`, and `generateBorrowingReference()` to `includes/helpers.php`.
+
+### Borrowing, Release, Returns & Overdue Modules
+- Created `submit_borrowing.php`, `my_borrowings.php`, `view_borrowing.php`, and `borrowing_history.php` with date/quantity/archived/maintenance validation, unique `BRW-YYYYMMDD-XXXXXX` references, strict Student ownership checks, and unreleased request cancellation.
+- Created `manage_borrowings.php`, `release_equipment.php`, and `returns.php` for Staff/Administrator review (approval without premature stock reduction, rejection with required remarks), transactional physical release (`SELECT ... FOR UPDATE`), and partial/full returns (`Good` restoring `available_qty`; `Damaged`/`Incomplete` excluded from available stock).
+- Updated `dashboard.php` and `assets/js/app.js` with role-tailored views, live borrowing/overdue KPI counters, automatic `Overdue` detection (`expected_return_date < CURDATE()` with outstanding units > 0), reject modal, and client-side borrowing validation.
 
 ### Verification
-- Added `tests/verify_milestone2.php` (`25/25` passed) and updated `tests/verify_milestone0.php` (`64/64` passed) & `tests/verify_milestone1.php` (`32/32` passed); all `27` PHP files passed `php -l` and `assets/js/app.js` passed `node --check`.
+- Added `tests/verify_milestone3.php` (`37/37` passed) and re-verified `tests/verify_milestone2.php` (`25/25` passed), `tests/verify_milestone1.php` (`38/38` passed), `tests/verify_milestone0.php` (`64/64` passed), `php -l` (`35/35` PHP files passed), and `node --check assets/js/app.js`.
+
+---
+
+## [0.4.0] — 2026-12-02 — Milestone 2: Core Inventory Enhancements
+
+### Database Migration & Features
+- Applied `sql/migrations/001_milestone2_core_inventory.sql` adding `departments`, `locations`, `total_qty`, `available_qty`, and `archived_at` (`a4bbd90`).
+- Implemented `departments.php`, `locations.php`, `archived_equipment.php`, derived availability statuses, soft archiving, and multi-filter server pagination (`25/25` checks passed).
 
 ---
 
 ## [0.3.0] — 2026-12-02 — Milestone 1: Tabler UI Frontend Refactoring
 
 ### Design System & Shared Layout
-- Integrated local **Tabler Core `1.0.0-beta20`** and **Tabler Icons Webfont** under `assets/vendor/tabler/`.
-- Refactored `includes/header.php`, `includes/sidebar.php`, `includes/footer.php`, `includes/auth.php`, and all application pages to Tabler UI (`layout-fluid`, dark grouped `.navbar-vertical`, top navbar with avatar/full name/role badge/POST logout, `.table-vcenter`, `.datagrid`, modals, and pagination).
+- Integrated local **Tabler Core `1.0.0-beta20`** and **Tabler Icons Webfont** (`0e7a19c`), refactoring all pages and shared layout components.
 
 ---
 
 ## [0.2.0] — 2026-12-02 — Milestone 0: Stabilization & Live Runtime Verification
 
 ### Environment, Bug Fixes & Security Hardening
-- Configured XAMPP Apache 2.4.71 & MariaDB 10.11.19 (`C:\xampp\htdocs\equipment_inventory` junction), fixed `login.php` markup and `app.js` search sync, added `.htaccess` HTTP 403 protections, security headers, POST+CSRF logout, session/CSRF rotation, and `CEI_DB_*` / `config/database.local.php` override support.
+- Configured XAMPP Apache 2.4.71 & MariaDB 10.11.19 (`C:\xampp\htdocs\equipment_inventory` junction), fixed confirmed defects, and added `.htaccess` HTTP 403 protections, security headers, POST+CSRF logout, and session/CSRF rotation (`128ab47`).
 
 ---
 

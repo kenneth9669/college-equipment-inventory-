@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -100,35 +101,43 @@ require_once __DIR__ . '/includes/sidebar.php';
             </div>
             <div class="col-auto ms-auto d-print-none">
                 <div class="btn-list">
-                    <a href="<?= $isArchived ? 'archived_equipment.php' : 'equipment.php' ?>" class="btn">
+                    <a href="<?= ($isArchived && isStaffOrAdmin()) ? 'archived_equipment.php' : 'equipment.php' ?>" class="btn">
                         <i class="ti ti-arrow-left icon me-1" aria-hidden="true"></i>
-                        <?= $isArchived ? 'Back to Archived' : 'Back to List' ?>
+                        <?= ($isArchived && isStaffOrAdmin()) ? 'Back to Archived' : 'Back to List' ?>
                     </a>
                     <?php if ($equipment !== null): ?>
-                        <a href="edit_equipment.php?id=<?= (int) $equipment['id'] ?>" class="btn btn-primary">
-                            <i class="ti ti-edit icon me-1" aria-hidden="true"></i>
-                            Edit
-                        </a>
-                        <?php if ($isArchived): ?>
-                            <form method="POST" action="archived_equipment.php" class="d-inline m-0">
-                                <?= csrfField() ?>
-                                <input type="hidden" name="action" value="restore">
-                                <input type="hidden" name="id" value="<?= (int) $equipment['id'] ?>">
-                                <button type="submit" class="btn btn-success" data-loading-text="Restoring...">
-                                    <i class="ti ti-archive-off icon me-1" aria-hidden="true"></i>
-                                    Restore Equipment
-                                </button>
-                            </form>
-                        <?php else: ?>
-                            <a href="delete_equipment.php?id=<?= (int) $equipment['id'] ?>"
-                               class="btn btn-outline-warning"
-                               data-delete-equipment
-                               data-equipment-id="<?= (int) $equipment['id'] ?>"
-                               data-equipment-tag="<?= e((string) $equipment['asset_tag']) ?>"
-                               data-equipment-name="<?= e((string) $equipment['name']) ?>">
-                                <i class="ti ti-archive icon me-1" aria-hidden="true"></i>
-                                Archive
+                        <?php if (!$isArchived && (int) $equipment['available_qty'] > 0 && (string) $equipment['condition_status'] !== 'Needs Repair'): ?>
+                            <a href="submit_borrowing.php?equipment_id=<?= (int) $equipment['id'] ?>" class="btn btn-outline-primary">
+                                <i class="ti ti-file-plus icon me-1" aria-hidden="true"></i>
+                                Request Borrow
                             </a>
+                        <?php endif; ?>
+                        <?php if (isStaffOrAdmin()): ?>
+                            <a href="edit_equipment.php?id=<?= (int) $equipment['id'] ?>" class="btn btn-primary">
+                                <i class="ti ti-edit icon me-1" aria-hidden="true"></i>
+                                Edit
+                            </a>
+                            <?php if ($isArchived): ?>
+                                <form method="POST" action="archived_equipment.php" class="d-inline m-0">
+                                    <?= csrfField() ?>
+                                    <input type="hidden" name="action" value="restore">
+                                    <input type="hidden" name="id" value="<?= (int) $equipment['id'] ?>">
+                                    <button type="submit" class="btn btn-success" data-loading-text="Restoring...">
+                                        <i class="ti ti-archive-off icon me-1" aria-hidden="true"></i>
+                                        Restore Equipment
+                                    </button>
+                                </form>
+                            <?php else: ?>
+                                <a href="delete_equipment.php?id=<?= (int) $equipment['id'] ?>"
+                                   class="btn btn-outline-warning"
+                                   data-delete-equipment
+                                   data-equipment-id="<?= (int) $equipment['id'] ?>"
+                                   data-equipment-tag="<?= e((string) $equipment['asset_tag']) ?>"
+                                   data-equipment-name="<?= e((string) $equipment['name']) ?>">
+                                    <i class="ti ti-archive icon me-1" aria-hidden="true"></i>
+                                    Archive
+                                </a>
+                            <?php endif; ?>
                         <?php endif; ?>
                     <?php endif; ?>
                 </div>
@@ -295,11 +304,11 @@ require_once __DIR__ . '/includes/sidebar.php';
                                     </div>
 
                                     <img id="qrImage"
-                                         src="<?= e($qrCodeUrl) ?>"
-                                         alt="QR code for asset tag <?= e((string) $equipment['asset_tag']) ?>"
-                                         class="d-none"
-                                         width="200"
-                                         height="200">
+                                        src="<?= e($qrCodeUrl) ?>"
+                                        alt="QR code for asset tag <?= e((string) $equipment['asset_tag']) ?>"
+                                        class="d-none"
+                                        width="200"
+                                        height="200">
                                 </div>
 
                                 <div id="qrError" class="alert alert-warning small d-none text-start mt-2" role="alert">
@@ -318,9 +327,9 @@ require_once __DIR__ . '/includes/sidebar.php';
                                     Print QR Code
                                 </button>
                                 <a href="<?= e($qrCodeUrl) ?>"
-                                   target="_blank"
-                                   rel="noopener noreferrer"
-                                   class="btn btn-sm">
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="btn btn-sm">
                                     <i class="ti ti-external-link icon me-1" aria-hidden="true"></i>
                                     Open QR Image
                                 </a>
@@ -357,9 +366,9 @@ require_once __DIR__ . '/includes/sidebar.php';
                             </div>
                             <div class="col">
                                 <form method="POST"
-                                      action="delete_equipment.php?id=<?= (int) $equipment['id'] ?>"
-                                      id="modalDeleteEquipmentForm"
-                                      class="m-0">
+                                    action="delete_equipment.php?id=<?= (int) $equipment['id'] ?>"
+                                    id="modalDeleteEquipmentForm"
+                                    class="m-0">
                                     <?= csrfField() ?>
                                     <input type="hidden" name="id" id="modalDeleteEquipmentId" value="<?= (int) $equipment['id'] ?>">
                                     <button type="submit" class="btn btn-warning w-100" data-loading-text="Archiving...">

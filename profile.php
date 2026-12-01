@@ -19,20 +19,25 @@ require_once __DIR__ . '/config/database.php';
 $profileErrors = [];
 $passwordErrors = [];
 $profile = [
-    'id'         => 0,
-    'username'   => '',
-    'full_name'  => '',
-    'email'      => '',
-    'created_at' => '',
+    'id'              => 0,
+    'username'        => '',
+    'full_name'       => '',
+    'email'           => '',
+    'role'            => 'Administrator',
+    'id_number'       => '',
+    'department_name' => '',
+    'created_at'      => '',
 ];
 
 $adminId = (int) $_SESSION['admin_id'];
 
 try {
     $loadStmt = $pdo->prepare(
-        'SELECT id, username, full_name, email, created_at
-         FROM admins
-         WHERE id = :id
+        'SELECT a.id, a.username, a.full_name, a.email, a.role, a.id_number, a.created_at,
+                d.code AS department_code, d.name AS department_name
+         FROM admins a
+         LEFT JOIN departments d ON a.department_id = d.id
+         WHERE a.id = :id
          LIMIT 1'
     );
     $loadStmt->execute([':id' => $adminId]);
@@ -44,12 +49,20 @@ try {
         exit;
     }
 
+    $deptDisplay = '';
+    if (!empty($loadedProfile['department_name'])) {
+        $deptDisplay = (string) $loadedProfile['department_code'] . ' — ' . (string) $loadedProfile['department_name'];
+    }
+
     $profile = [
-        'id'         => (int) $loadedProfile['id'],
-        'username'   => (string) $loadedProfile['username'],
-        'full_name'  => (string) ($loadedProfile['full_name'] ?? ''),
-        'email'      => (string) ($loadedProfile['email'] ?? ''),
-        'created_at' => (string) ($loadedProfile['created_at'] ?? ''),
+        'id'              => (int) $loadedProfile['id'],
+        'username'        => (string) $loadedProfile['username'],
+        'full_name'       => (string) ($loadedProfile['full_name'] ?? ''),
+        'email'           => (string) ($loadedProfile['email'] ?? ''),
+        'role'            => (string) ($loadedProfile['role'] ?? 'Administrator'),
+        'id_number'       => (string) ($loadedProfile['id_number'] ?? ''),
+        'department_name' => $deptDisplay,
+        'created_at'      => (string) ($loadedProfile['created_at'] ?? ''),
     ];
 } catch (PDOException $e) {
     error_log('Load administrator profile error: ' . $e->getMessage());
@@ -219,7 +232,7 @@ require_once __DIR__ . '/includes/sidebar.php';
                         </span>
                         <h3 class="m-0 mb-1"><?= e($displayTitleName) ?></h3>
                         <div class="text-secondary mb-2">@<?= e($profile['username']) ?></div>
-                        <span class="badge bg-blue-lt">Administrator</span>
+                        <span class="badge <?= e(getRoleBadgeClass($profile['role'])) ?>"><?= e($profile['role']) ?></span>
                     </div>
 
                     <div class="card-body border-top">
@@ -233,7 +246,23 @@ require_once __DIR__ . '/includes/sidebar.php';
                                 </div>
                             </div>
                             <div class="datagrid-item">
-                                <div class="datagrid-title">Administrator ID</div>
+                                <div class="datagrid-title">ID Number</div>
+                                <div class="datagrid-content">
+                                    <?= $profile['id_number'] !== ''
+                                        ? e($profile['id_number'])
+                                        : '<span class="text-secondary fst-italic">Not assigned</span>' ?>
+                                </div>
+                            </div>
+                            <div class="datagrid-item">
+                                <div class="datagrid-title">Department</div>
+                                <div class="datagrid-content">
+                                    <?= $profile['department_name'] !== ''
+                                        ? e($profile['department_name'])
+                                        : '<span class="text-secondary fst-italic">Unassigned</span>' ?>
+                                </div>
+                            </div>
+                            <div class="datagrid-item">
+                                <div class="datagrid-title">Account ID</div>
                                 <div class="datagrid-content">#<?= (int) $profile['id'] ?></div>
                             </div>
                             <div class="datagrid-item">

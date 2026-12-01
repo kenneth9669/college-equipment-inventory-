@@ -90,42 +90,20 @@ Upgrade the equipment inventory model to support departments, structured locatio
 
 ---
 
-## MILESTONE 3 — Borrowing and Returns Workflow *(Next Institutional Phase)*
+## MILESTONE 3 — Borrowing and Returns Workflow *(COMPLETED — 2026-12-02)*
 
 ### Objectives
-Implement end-to-end borrowing requests, staff/admin approval/rejection, transactional equipment release, return processing (including partial and damaged returns), overdue tracking, and borrowing history.
+Enable Students and Staff to submit borrowing requests, Staff and Administrators to approve/reject, physically release equipment using transactional row locking, process full/partial returns with condition rules, and surface overdue loans automatically.
 
-### Required Features
-- Additive migration creating `borrowing_requests` and `borrowing_items` tables (plus `users` role support prerequisite from Milestone 3 if student/staff logins are needed immediately).
-- Student/borrower request submission with schedule (`borrow_date`, `due_date`) and real-time availability checks.
-- Staff/admin approval, rejection, and physical release with InnoDB row-level locking (`SELECT ... FOR UPDATE`) to prevent double borrowing.
-- Return processing workflow: full/partial returns, return condition capture, automatic damaged-item flagging, and atomic restoration of `available_quantity`.
-- Overdue indicator and borrowing/return history views.
-
-### Dependencies
-- Milestone 1 complete (`quantity` & `available_quantity` present) and user roles available.
-
-### Files Affected
-- New: `sql/migrations/002_borrowing_and_returns.sql`, `borrowings.php`, `request_borrow.php`, `view_borrowing.php`, `process_return.php`
-- Modified: `dashboard.php`, `view_equipment.php`, `includes/sidebar.php`, `includes/header.php`
-
-### Acceptance Criteria
-- Concurrent release requests for the last available unit cannot over-allocate (`available_quantity` never drops below 0).
-- Returning equipment updates `available_quantity`, `availability_status`, and `condition_status` atomically inside a transaction.
-- Overdue unreturned loans are clearly surfaced on dashboard and borrowings list.
-
-### Test Cases
-- TC-2.1: Submit request exceeding `available_quantity` -> rejected.
-- TC-2.2: Approve -> release -> verify `available_quantity` decrements; return -> verify `available_quantity` increments.
-- TC-2.3: Partial return + damaged return -> remaining balance stays borrowed; damaged condition updates equipment record.
-- TC-2.4: Simulated rollback on DB error leaves stock unchanged.
-
-### Completion Requirements
-Transactional integrity verified, all TC-2.1–2.4 pass, docs updated.
+### Delivered Features
+- Additive idempotent migration `sql/migrations/002_milestone3_borrowing_returns.sql` + updated `sql/database.sql` (pre-migration backup in `sql/backups/pre_milestone3_backup.sql`).
+- Extended `admins` with `role` (`Administrator`, `Staff`, `Student`), `department_id`, `id_number`, `is_active`, and seeded `staff` / `student` accounts alongside `requireRole()` HTTP 403 enforcement (`includes/auth.php`).
+- Implemented `submit_borrowing.php`, `my_borrowings.php`, `view_borrowing.php`, `borrowing_history.php`, `manage_borrowings.php`, `release_equipment.php`, and `returns.php` with Tabler UI, CSRF protection, `SELECT ... FOR UPDATE` locking, partial/damaged/incomplete return rules, and dynamic `Overdue` detection on `dashboard.php` and queues.
+- Verified via `tests/verify_milestone3.php` (`37/37`), `tests/verify_milestone2.php` (`25/25`), `tests/verify_milestone1.php` (`38/38`), and `tests/verify_milestone0.php` (`64/64`).
 
 ---
 
-## MILESTONE 3 — Administration, RBAC, Maintenance & Activity Logging
+## MILESTONE 4 — Administration, RBAC, Maintenance & Activity Logging *(Next Optional Phase)*
 
 ### Objectives
 Introduce multi-role user management (Admin, Lab Staff, Student), server-side role-based access control, structured maintenance/repair tracking, and an immutable activity audit log.

@@ -119,7 +119,7 @@ echo "=== MILESTONE 0 AUTOMATED VERIFICATION ===" . PHP_EOL;
 $eqCountBefore = (int) $pdo->query('SELECT COUNT(*) FROM equipment_records')->fetchColumn();
 $catCountBefore = (int) $pdo->query('SELECT COUNT(*) FROM categories')->fetchColumn();
 $adminCount = (int) $pdo->query('SELECT COUNT(*) FROM admins')->fetchColumn();
-recordResult('DB connectivity & baseline counts', $adminCount === 1 && $catCountBefore === 5 && $eqCountBefore === 5, "admins={$adminCount}, cats={$catCountBefore}, eq={$eqCountBefore}");
+recordResult('DB connectivity & baseline counts', $adminCount >= 1 && $catCountBefore === 5 && $eqCountBefore === 5, "accounts={$adminCount}, cats={$catCountBefore}, eq={$eqCountBefore}");
 
 // 2. Direct-access protection checks (.htaccess)
 $emptyCookies = [];

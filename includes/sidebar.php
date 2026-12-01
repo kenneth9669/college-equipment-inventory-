@@ -2,10 +2,11 @@
 declare(strict_types=1);
 
 /**
- * Shared Dark Vertical Sidebar & Top Header Bar (Tabler UI 1.0.0-beta20)
+ * Shared Dark Vertical Sidebar & Top Header Bar (Tabler UI — Role-Aware)
  *
  * File: includes/sidebar.php
- * Renders the responsive dark `.navbar-vertical` with grouped navigation,
+ * Renders the responsive dark `.navbar-vertical` with grouped navigation filtered
+ * by the authenticated user's role (`Administrator`, `Staff`, `Student`),
  * renders the desktop top `.navbar`, opens `<main class="page-wrapper">`,
  * and displays session flash alerts.
  */
@@ -22,10 +23,10 @@ $layoutHasSidebar = true;
 $currentPage = $currentPage ?? basename($_SERVER['PHP_SELF'] ?? '');
 $adminUsername = $adminUsername ?? '';
 $adminFullName = $adminFullName ?? $adminUsername;
-$adminRoleLabel = $adminRoleLabel ?? 'Administrator';
+$adminRoleLabel = $adminRoleLabel ?? getCurrentUserRole();
 $adminInitials = $adminInitials ?? getAdminInitials($adminFullName);
+$isStaffOrAdminUser = isStaffOrAdmin();
 
-// Grouped sidebar navigation preserving all existing working destinations
 $sidebarGroups = [
     'Overview' => [
         [
@@ -33,6 +34,51 @@ $sidebarGroups = [
             'href'   => 'dashboard.php',
             'icon'   => 'ti-layout-dashboard',
             'active' => $currentPage === 'dashboard.php',
+            'show'   => true,
+        ],
+    ],
+    'Borrowing & Returns' => [
+        [
+            'label'  => 'My Borrowing Requests',
+            'href'   => 'my_borrowings.php',
+            'icon'   => 'ti-clipboard-list',
+            'active' => $currentPage === 'my_borrowings.php',
+            'show'   => true,
+        ],
+        [
+            'label'  => 'Submit Request',
+            'href'   => 'submit_borrowing.php',
+            'icon'   => 'ti-file-plus',
+            'active' => $currentPage === 'submit_borrowing.php',
+            'show'   => true,
+        ],
+        [
+            'label'  => 'Borrowing Management',
+            'href'   => 'manage_borrowings.php',
+            'icon'   => 'ti-checks',
+            'active' => in_array($currentPage, ['manage_borrowings.php', 'view_borrowing.php'], true),
+            'show'   => $isStaffOrAdminUser,
+        ],
+        [
+            'label'  => 'Equipment Release',
+            'href'   => 'release_equipment.php',
+            'icon'   => 'ti-package-export',
+            'active' => $currentPage === 'release_equipment.php',
+            'show'   => $isStaffOrAdminUser,
+        ],
+        [
+            'label'  => 'Returns Management',
+            'href'   => 'returns.php',
+            'icon'   => 'ti-package-import',
+            'active' => $currentPage === 'returns.php',
+            'show'   => $isStaffOrAdminUser,
+        ],
+        [
+            'label'  => 'Borrowing History',
+            'href'   => 'borrowing_history.php',
+            'icon'   => 'ti-history',
+            'active' => $currentPage === 'borrowing_history.php',
+            'show'   => true,
         ],
     ],
     'Inventory Management' => [
@@ -46,42 +92,49 @@ $sidebarGroups = [
                 'edit_equipment.php',
                 'delete_equipment.php',
             ], true),
+            'show'   => true,
         ],
         [
             'label'  => 'Add Equipment',
             'href'   => 'add_equipment.php',
             'icon'   => 'ti-circle-plus',
             'active' => $currentPage === 'add_equipment.php',
+            'show'   => $isStaffOrAdminUser,
         ],
         [
             'label'  => 'Archived Equipment',
             'href'   => 'archived_equipment.php',
             'icon'   => 'ti-archive',
             'active' => $currentPage === 'archived_equipment.php',
+            'show'   => $isStaffOrAdminUser,
         ],
         [
             'label'  => 'Categories',
             'href'   => 'categories.php',
             'icon'   => 'ti-category',
             'active' => $currentPage === 'categories.php',
+            'show'   => $isStaffOrAdminUser,
         ],
         [
             'label'  => 'Departments',
             'href'   => 'departments.php',
             'icon'   => 'ti-building',
             'active' => $currentPage === 'departments.php',
+            'show'   => $isStaffOrAdminUser,
         ],
         [
             'label'  => 'Locations',
             'href'   => 'locations.php',
             'icon'   => 'ti-map-pin',
             'active' => $currentPage === 'locations.php',
+            'show'   => $isStaffOrAdminUser,
         ],
         [
             'label'  => 'Scan QR Code',
             'href'   => 'scan_qr.php',
             'icon'   => 'ti-qrcode',
             'active' => $currentPage === 'scan_qr.php',
+            'show'   => true,
         ],
     ],
     'Analytics & Account' => [
@@ -90,12 +143,14 @@ $sidebarGroups = [
             'href'   => 'reports.php',
             'icon'   => 'ti-chart-bar',
             'active' => $currentPage === 'reports.php',
+            'show'   => $isStaffOrAdminUser,
         ],
         [
-            'label'  => 'Administrator Profile',
+            'label'  => 'My Profile',
             'href'   => 'profile.php',
             'icon'   => 'ti-user-cog',
             'active' => $currentPage === 'profile.php',
+            'show'   => true,
         ],
     ],
 ];
@@ -143,7 +198,7 @@ $sidebarGroups = [
                     </div>
                     <a href="profile.php" class="dropdown-item">
                         <i class="ti ti-user-cog icon dropdown-item-icon" aria-hidden="true"></i>
-                        Administrator Profile
+                        My Profile
                     </a>
                     <div class="dropdown-divider"></div>
                     <form method="POST" action="logout.php" class="m-0">
@@ -161,10 +216,16 @@ $sidebarGroups = [
         <div class="collapse navbar-collapse" id="sidebar-menu">
             <ul class="navbar-nav pt-lg-3">
                 <?php foreach ($sidebarGroups as $groupTitle => $items): ?>
+                    <?php
+                    $visibleItems = array_filter($items, static fn(array $i): bool => !empty($i['show']));
+                    if (empty($visibleItems)) {
+                        continue;
+                    }
+                    ?>
                     <li class="nav-item cei-nav-group-label mt-2 mb-1 px-3">
                         <span class="text-uppercase text-secondary fw-bold small"><?= e($groupTitle) ?></span>
                     </li>
-                    <?php foreach ($items as $item): ?>
+                    <?php foreach ($visibleItems as $item): ?>
                         <?php $isActive = (bool) $item['active']; ?>
                         <li class="nav-item <?= $isActive ? 'active' : '' ?>">
                             <a class="nav-link <?= $isActive ? 'active fw-semibold' : '' ?>"

@@ -145,6 +145,127 @@ if (!function_exists('formatStructuredLocation')) {
     }
 }
 
+if (!function_exists('getRoleBadgeClass')) {
+    /**
+     * Maps user role values to Tabler tinted badge classes.
+     */
+    function getRoleBadgeClass(string $role): string
+    {
+        return match ($role) {
+            'Administrator' => 'bg-blue-lt',
+            'Staff'         => 'bg-purple-lt',
+            'Student'       => 'bg-green-lt',
+            default         => 'bg-secondary-lt',
+        };
+    }
+}
+
+if (!function_exists('deriveBorrowingDisplayStatus')) {
+    /**
+     * Computes effective borrowing status dynamically from database fields,
+     * surfacing `Overdue` automatically when released/partially-returned items
+     * have outstanding units past `expected_return_date`.
+     */
+    function deriveBorrowingDisplayStatus(
+        string $dbStatus,
+        string $expectedReturnDate,
+        int $releasedQty,
+        int $totalReturnedQty,
+        ?string $todayYmd = null
+    ): string {
+        $today = $todayYmd ?? date('Y-m-d');
+        $outstanding = max(0, $releasedQty - $totalReturnedQty);
+
+        if (
+            in_array($dbStatus, ['Released', 'Partially Returned'], true)
+            && $outstanding > 0
+            && $expectedReturnDate !== ''
+            && $expectedReturnDate < $today
+        ) {
+            return 'Overdue';
+        }
+
+        return $dbStatus;
+    }
+}
+
+if (!function_exists('getBorrowingStatusSqlCase')) {
+    /**
+     * Returns SQL CASE expression matching `deriveBorrowingDisplayStatus()` 1-to-1.
+     */
+    function getBorrowingStatusSqlCase(string $alias = 'br'): string
+    {
+        if (!preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $alias)) {
+            throw new InvalidArgumentException('Invalid SQL table alias.');
+        }
+
+        return "CASE
+            WHEN {$alias}.status IN ('Released', 'Partially Returned')
+                 AND ({$alias}.released_qty - ({$alias}.returned_good_qty + {$alias}.returned_damaged_qty + {$alias}.returned_incomplete_qty)) > 0
+                 AND {$alias}.expected_return_date < CURDATE()
+            THEN 'Overdue'
+            ELSE {$alias}.status
+        END";
+    }
+}
+
+if (!function_exists('getBorrowingStatusBadgeClass')) {
+    /**
+     * Maps borrowing statuses (including derived `Overdue`) to Tabler tinted badges.
+     */
+    function getBorrowingStatusBadgeClass(string $status): string
+    {
+        return match ($status) {
+            'Pending'            => 'bg-yellow-lt',
+            'Approved'           => 'bg-azure-lt',
+            'Rejected'           => 'bg-red-lt',
+            'Released'           => 'bg-blue-lt',
+            'Partially Returned' => 'bg-orange-lt',
+            'Returned'           => 'bg-green-lt',
+            'Cancelled'          => 'bg-secondary-lt',
+            'Overdue'            => 'bg-red-lt',
+            default              => 'bg-secondary-lt',
+        };
+    }
+}
+
+if (!function_exists('getReturnConditionBadgeClass')) {
+    /**
+     * Maps return condition values (`Good`, `Damaged`, `Incomplete`) to Tabler badges.
+     */
+    function getReturnConditionBadgeClass(string $condition): string
+    {
+        return match ($condition) {
+            'Good'       => 'bg-green-lt',
+            'Damaged'    => 'bg-red-lt',
+            'Incomplete' => 'bg-orange-lt',
+            default      => 'bg-secondary-lt',
+        };
+    }
+}
+
+if (!function_exists('generateBorrowingReference')) {
+    /**
+     * Generates a unique borrowing reference code (e.g., BRW-20261202-A4F91C).
+     */
+    function generateBorrowingReference(PDO $pdo): string
+    {
+        $datePrefix = date('Ymd');
+        $checkStmt = $pdo->prepare('SELECT id FROM borrowing_requests WHERE reference_no = :ref LIMIT 1');
+
+        for ($attempt = 0; $attempt < 10; $attempt++) {
+            $suffix = strtoupper(bin2hex(random_bytes(3)));
+            $candidate = "BRW-{$datePrefix}-{$suffix}";
+            $checkStmt->execute([':ref' => $candidate]);
+            if (!$checkStmt->fetch()) {
+                return $candidate;
+            }
+        }
+
+        return 'BRW-' . $datePrefix . '-' . strtoupper(bin2hex(random_bytes(4)));
+    }
+}
+
 if (!function_exists('getAdminInitials')) {
     /**
      * Computes 1-2 uppercase initials from an administrator's display name.

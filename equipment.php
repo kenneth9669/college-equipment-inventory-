@@ -228,21 +228,29 @@ require_once __DIR__ . '/includes/sidebar.php';
             </div>
             <div class="col-auto ms-auto d-print-none">
                 <div class="btn-list">
-                    <a href="archived_equipment.php" class="btn">
-                        <i class="ti ti-archive icon me-1" aria-hidden="true"></i>
-                        Archived
-                        <?php if ($archivedTotal > 0): ?>
-                            <span class="badge bg-secondary-lt ms-1"><?= $archivedTotal ?></span>
-                        <?php endif; ?>
-                    </a>
+                    <?php if (isStaffOrAdmin()): ?>
+                        <a href="archived_equipment.php" class="btn">
+                            <i class="ti ti-archive icon me-1" aria-hidden="true"></i>
+                            Archived
+                            <?php if ($archivedTotal > 0): ?>
+                                <span class="badge bg-secondary-lt ms-1"><?= $archivedTotal ?></span>
+                            <?php endif; ?>
+                        </a>
+                    <?php endif; ?>
                     <a href="scan_qr.php" class="btn">
                         <i class="ti ti-qrcode icon me-1" aria-hidden="true"></i>
                         Scan QR
                     </a>
-                    <a href="add_equipment.php" class="btn btn-primary">
-                        <i class="ti ti-plus icon me-1" aria-hidden="true"></i>
-                        Add Equipment
+                    <a href="submit_borrowing.php" class="btn btn-outline-primary">
+                        <i class="ti ti-file-plus icon me-1" aria-hidden="true"></i>
+                        Request Borrow
                     </a>
+                    <?php if (isStaffOrAdmin()): ?>
+                        <a href="add_equipment.php" class="btn btn-primary">
+                            <i class="ti ti-plus icon me-1" aria-hidden="true"></i>
+                            Add Equipment
+                        </a>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
@@ -497,22 +505,32 @@ require_once __DIR__ . '/includes/sidebar.php';
                                                 <i class="ti ti-eye icon me-1" aria-hidden="true"></i>
                                                 View
                                             </a>
-                                            <a href="edit_equipment.php?id=<?= (int) $item['id'] ?>"
-                                               class="btn btn-sm"
-                                               title="Edit equipment">
-                                                <i class="ti ti-edit icon me-1" aria-hidden="true"></i>
-                                                Edit
-                                            </a>
-                                            <a href="delete_equipment.php?id=<?= (int) $item['id'] ?>"
-                                               class="btn btn-sm btn-outline-warning"
-                                               data-delete-equipment
-                                               data-equipment-id="<?= (int) $item['id'] ?>"
-                                               data-equipment-tag="<?= e((string) $item['asset_tag']) ?>"
-                                               data-equipment-name="<?= e((string) $item['name']) ?>"
-                                               title="Archive equipment">
-                                                <i class="ti ti-archive icon me-1" aria-hidden="true"></i>
-                                                Archive
-                                            </a>
+                                            <?php if ($availQty > 0 && $condStatus !== 'Needs Repair'): ?>
+                                                <a href="submit_borrowing.php?equipment_id=<?= (int) $item['id'] ?>"
+                                                   class="btn btn-sm btn-outline-primary"
+                                                   title="Submit borrowing request">
+                                                    <i class="ti ti-file-plus icon me-1" aria-hidden="true"></i>
+                                                    Borrow
+                                                </a>
+                                            <?php endif; ?>
+                                            <?php if (isStaffOrAdmin()): ?>
+                                                <a href="edit_equipment.php?id=<?= (int) $item['id'] ?>"
+                                                   class="btn btn-sm"
+                                                   title="Edit equipment">
+                                                    <i class="ti ti-edit icon me-1" aria-hidden="true"></i>
+                                                    Edit
+                                                </a>
+                                                <a href="delete_equipment.php?id=<?= (int) $item['id'] ?>"
+                                                   class="btn btn-sm btn-outline-warning"
+                                                   data-delete-equipment
+                                                   data-equipment-id="<?= (int) $item['id'] ?>"
+                                                   data-equipment-tag="<?= e((string) $item['asset_tag']) ?>"
+                                                   data-equipment-name="<?= e((string) $item['name']) ?>"
+                                                   title="Archive equipment">
+                                                    <i class="ti ti-archive icon me-1" aria-hidden="true"></i>
+                                                    Archive
+                                                </a>
+                                            <?php endif; ?>
                                         </div>
                                     </td>
                                 </tr>

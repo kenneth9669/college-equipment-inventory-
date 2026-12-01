@@ -2,17 +2,20 @@
 declare(strict_types=1);
 
 /**
- * Administrator Authentication & Session Protection Helpers
+ * Multi-Role Authentication, Session & Authorization Helpers
  *
  * File: includes/auth.php
  * Handles HTTP security headers, secure PHP sessions, login/logout state,
- * session regeneration, and page protection.
+ * session regeneration, and server-side role-based access control
+ * (`Administrator`, `Staff`, `Student`).
  */
 
 if (PHP_SAPI !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     http_response_code(403);
     exit('Forbidden');
 }
+
+const ALLOWED_USER_ROLES = ['Administrator', 'Staff', 'Student'];
 
 /**
  * Sends baseline HTTP security headers when headers have not yet been sent.
@@ -39,26 +42,24 @@ function startSecureSession(): void
         return;
     }
 
-    // Use strict session mode so PHP rejects uninitialized session IDs
     ini_set('session.use_strict_mode', '1');
 
-    // Detect HTTPS automatically (false on local XAMPP HTTP, true on HTTPS hosts)
     $isHttps = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
 
     session_set_cookie_params([
-        'lifetime' => 0,          // Cookie expires when the browser closes
+        'lifetime' => 0,
         'path'     => '/',
         'domain'   => '',
-        'secure'   => $isHttps,   // Only require HTTPS when the site actually uses HTTPS
-        'httponly' => true,       // Prevent JavaScript from reading the session cookie
-        'samesite' => 'Lax',      // Helps protect against cross-site request attacks
+        'secure'   => $isHttps,
+        'httponly' => true,
+        'samesite' => 'Lax',
     ]);
 
     session_start();
 }
 
 /**
- * Returns true if an authorized administrator is currently logged in.
+ * Returns true if an authorized user is currently logged in.
  */
 function isAdminLoggedIn(): bool
 {
@@ -71,7 +72,53 @@ function isAdminLoggedIn(): bool
 }
 
 /**
- * Protects a page so only a logged-in administrator can view it.
+ * Returns the authenticated user's database ID, or 0 if not logged in.
+ */
+function getCurrentUserId(): int
+{
+    return isAdminLoggedIn() ? (int) $_SESSION['admin_id'] : 0;
+}
+
+/**
+ * Returns the authenticated user's role (`Administrator`, `Staff`, or `Student`).
+ */
+function getCurrentUserRole(): string
+{
+    if (!isAdminLoggedIn()) {
+        return '';
+    }
+
+    $role = isset($_SESSION['user_role']) && is_string($_SESSION['user_role'])
+        ? $_SESSION['user_role']
+        : 'Administrator';
+
+    return in_array($role, ALLOWED_USER_ROLES, true) ? $role : 'Administrator';
+}
+
+/**
+ * Returns true if the current user has any of the supplied roles.
+ *
+ * @param string[] $allowedRoles
+ */
+function hasRole(array $allowedRoles): bool
+{
+    if (!isAdminLoggedIn()) {
+        return false;
+    }
+
+    return in_array(getCurrentUserRole(), $allowedRoles, true);
+}
+
+/**
+ * Returns true for Staff and Administrator personnel.
+ */
+function isStaffOrAdmin(): bool
+{
+    return hasRole(['Administrator', 'Staff']);
+}
+
+/**
+ * Protects a page so only an authenticated user can view it.
  * Unauthenticated visitors are redirected to login.php.
  */
 function requireAdminLogin(): void
@@ -84,8 +131,58 @@ function requireAdminLogin(): void
 }
 
 /**
+ * Enforces server-side role authorization.
+ * Unauthenticated visitors redirect to login.php; authenticated users lacking
+ * permission receive HTTP 403 Forbidden.
+ *
+ * @param string[] $allowedRoles
+ */
+function requireRole(array $allowedRoles): void
+{
+    requireAdminLogin();
+
+    if (!hasRole($allowedRoles)) {
+        http_response_code(403);
+        $currentRole = htmlspecialchars(getCurrentUserRole(), ENT_QUOTES, 'UTF-8');
+        $allowedList = htmlspecialchars(implode(', ', $allowedRoles), ENT_QUOTES, 'UTF-8');
+        ?>
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>403 Forbidden | College Equipment Inventory</title>
+            <link href="assets/vendor/tabler/core/tabler.min.css" rel="stylesheet">
+            <link href="assets/vendor/tabler/icons/tabler-icons.min.css" rel="stylesheet">
+        </head>
+        <body class="border-top-wide border-danger d-flex flex-column">
+        <div class="page page-center">
+            <div class="container-tight py-4">
+                <div class="empty">
+                    <div class="empty-header text-danger">403</div>
+                    <p class="empty-title">Access Denied</p>
+                    <p class="empty-subtitle text-secondary">
+                        Your current role (<strong><?= $currentRole ?></strong>) does not have permission to access this resource.
+                        Required role(s): <?= $allowedList ?>.
+                    </p>
+                    <div class="empty-action">
+                        <a href="dashboard.php" class="btn btn-primary">
+                            <i class="ti ti-arrow-left icon me-1" aria-hidden="true"></i>
+                            Back to Dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        </body>
+        </html>
+        <?php
+        exit;
+    }
+}
+
+/**
  * Regenerates the active session ID and rotates the CSRF token.
- * Call after authentication state changes (login, password change).
  */
 function regenerateAdminSession(): void
 {
@@ -95,21 +192,33 @@ function regenerateAdminSession(): void
 }
 
 /**
- * Logs in an administrator, regenerates the session ID, and rotates the CSRF token.
+ * Logs in an account (Administrator, Staff, or Student), regenerates session ID,
+ * and rotates the CSRF token.
  */
-function loginAdmin(int $adminId, string $username, ?string $fullName = null): void
+function loginUser(int $userId, string $username, string $role = 'Administrator', ?string $fullName = null): void
 {
     regenerateAdminSession();
 
+    $resolvedRole = in_array($role, ALLOWED_USER_ROLES, true) ? $role : 'Administrator';
     $resolvedFullName = trim((string) $fullName);
-    $_SESSION['admin_id'] = $adminId;
+
+    $_SESSION['admin_id'] = $userId;
     $_SESSION['admin_username'] = $username;
+    $_SESSION['user_role'] = $resolvedRole;
     $_SESSION['admin_full_name'] = $resolvedFullName !== '' ? $resolvedFullName : $username;
 }
 
 /**
- * Resolves the signed-in administrator's display metadata (hydrating full_name
- * from PDO if needed for already-open sessions).
+ * Backward-compatible alias for loginUser().
+ */
+function loginAdmin(int $adminId, string $username, ?string $fullName = null, string $role = 'Administrator'): void
+{
+    loginUser($adminId, $username, $role, $fullName);
+}
+
+/**
+ * Resolves the signed-in user's display metadata (hydrating full_name and role
+ * from PDO if needed).
  *
  * @return array{username:string, full_name:string, role:string}
  */
@@ -119,7 +228,7 @@ function getAdminDisplayInfo(?PDO $pdo = null): array
         return [
             'username'  => '',
             'full_name' => '',
-            'role'      => 'Administrator',
+            'role'      => '',
         ];
     }
 
@@ -127,39 +236,46 @@ function getAdminDisplayInfo(?PDO $pdo = null): array
     $fullName = isset($_SESSION['admin_full_name']) && is_string($_SESSION['admin_full_name'])
         ? trim($_SESSION['admin_full_name'])
         : '';
+    $role = isset($_SESSION['user_role']) && is_string($_SESSION['user_role'])
+        ? $_SESSION['user_role']
+        : '';
 
-    if ($fullName === '' && $pdo instanceof PDO) {
+    if (($fullName === '' || $role === '') && $pdo instanceof PDO) {
         try {
-            $stmt = $pdo->prepare('SELECT full_name FROM admins WHERE id = :id LIMIT 1');
+            $stmt = $pdo->prepare('SELECT full_name, role FROM admins WHERE id = :id LIMIT 1');
             $stmt->execute([':id' => (int) $_SESSION['admin_id']]);
-            $fetched = $stmt->fetchColumn();
-            if (is_string($fetched) && trim($fetched) !== '') {
-                $fullName = trim($fetched);
-                $_SESSION['admin_full_name'] = $fullName;
+            $row = $stmt->fetch();
+            if ($row) {
+                if ($fullName === '' && isset($row['full_name']) && trim((string) $row['full_name']) !== '') {
+                    $fullName = trim((string) $row['full_name']);
+                    $_SESSION['admin_full_name'] = $fullName;
+                }
+                if (isset($row['role']) && in_array((string) $row['role'], ALLOWED_USER_ROLES, true)) {
+                    $role = (string) $row['role'];
+                    $_SESSION['user_role'] = $role;
+                }
             }
         } catch (PDOException $e) {
-            error_log('Hydrate admin full_name error: ' . $e->getMessage());
+            error_log('Hydrate user display info error: ' . $e->getMessage());
         }
     }
 
     return [
         'username'  => $username,
         'full_name' => $fullName !== '' ? $fullName : $username,
-        'role'      => 'Administrator',
+        'role'      => in_array($role, ALLOWED_USER_ROLES, true) ? $role : 'Administrator',
     ];
 }
 
 /**
- * Logs out the current administrator and clears all session data.
+ * Logs out the current user and clears all session data.
  */
 function logoutAdmin(): void
 {
     startSecureSession();
 
-    // Clear all session variables
     $_SESSION = [];
 
-    // Expire the session cookie in the browser
     if (ini_get('session.use_cookies')) {
         $params = session_get_cookie_params();
         setcookie(
@@ -173,6 +289,5 @@ function logoutAdmin(): void
         );
     }
 
-    // Destroy the session on the server
     session_destroy();
 }
