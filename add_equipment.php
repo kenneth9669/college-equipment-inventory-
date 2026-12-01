@@ -226,6 +226,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             ]);
 
             $newId = (int) $pdo->lastInsertId();
+            require_once __DIR__ . '/includes/audit.php';
+            logActivity($pdo, 'equipment.created', 'equipment', $newId, 'Added equipment "' . $formData['name'] . '" (' . $formData['asset_tag'] . ', Qty: ' . $availableQty . '/' . $totalQty . ').');
             $_SESSION['flash_success'] = 'Equipment "' . $formData['name'] . '" (' . $formData['asset_tag'] . ') was added successfully.';
 
             header('Location: view_equipment.php?id=' . $newId);

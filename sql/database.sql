@@ -49,8 +49,10 @@ CREATE TABLE IF NOT EXISTS `admins` (
   `department_id` INT UNSIGNED DEFAULT NULL,
   `id_number` VARCHAR(50) DEFAULT NULL,
   `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `must_change_password` TINYINT(1) NOT NULL DEFAULT 0,
   `password_hash` VARCHAR(255) NOT NULL,
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_admins_username` (`username`),
   KEY `idx_admins_role` (`role`),
@@ -226,6 +228,72 @@ CREATE TABLE IF NOT EXISTS `borrowing_returns` (
     FOREIGN KEY (`received_by`) REFERENCES `admins` (`id`)
     ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `chk_bret_qty` CHECK (`qty_returned` >= 1)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- Table 9: maintenance_records
+-- ============================================================
+CREATE TABLE IF NOT EXISTS `maintenance_records` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `equipment_id` INT UNSIGNED NOT NULL,
+  `borrowing_return_id` INT UNSIGNED DEFAULT NULL,
+  `reported_by` INT UNSIGNED DEFAULT NULL,
+  `assigned_to` INT UNSIGNED DEFAULT NULL,
+  `source` ENUM('Manual Inspection', 'Damaged Return', 'Incomplete Return') NOT NULL DEFAULT 'Manual Inspection',
+  `affected_qty` INT UNSIGNED NOT NULL DEFAULT 1,
+  `issue_description` TEXT NOT NULL,
+  `status` ENUM('Open', 'In Progress', 'Resolved') NOT NULL DEFAULT 'Open',
+  `resolution_notes` TEXT DEFAULT NULL,
+  `resolved_by` INT UNSIGNED DEFAULT NULL,
+  `resolved_at` TIMESTAMP NULL DEFAULT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_mr_equipment_id` (`equipment_id`),
+  KEY `idx_mr_return_id` (`borrowing_return_id`),
+  KEY `idx_mr_status` (`status`),
+  KEY `idx_mr_assigned_to` (`assigned_to`),
+  KEY `idx_mr_created_at` (`created_at`),
+  CONSTRAINT `fk_mr_equipment`
+    FOREIGN KEY (`equipment_id`) REFERENCES `equipment_records` (`id`)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT `fk_mr_return`
+    FOREIGN KEY (`borrowing_return_id`) REFERENCES `borrowing_returns` (`id`)
+    ON UPDATE CASCADE ON DELETE SET NULL,
+  CONSTRAINT `fk_mr_reported_by`
+    FOREIGN KEY (`reported_by`) REFERENCES `admins` (`id`)
+    ON UPDATE CASCADE ON DELETE SET NULL,
+  CONSTRAINT `fk_mr_assigned_to`
+    FOREIGN KEY (`assigned_to`) REFERENCES `admins` (`id`)
+    ON UPDATE CASCADE ON DELETE SET NULL,
+  CONSTRAINT `fk_mr_resolved_by`
+    FOREIGN KEY (`resolved_by`) REFERENCES `admins` (`id`)
+    ON UPDATE CASCADE ON DELETE SET NULL,
+  CONSTRAINT `chk_mr_qty` CHECK (`affected_qty` >= 1)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- Table 10: activity_logs
+-- ============================================================
+CREATE TABLE IF NOT EXISTS `activity_logs` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `actor_id` INT UNSIGNED DEFAULT NULL,
+  `actor_username` VARCHAR(50) NOT NULL,
+  `actor_role` VARCHAR(30) NOT NULL DEFAULT '',
+  `action` VARCHAR(80) NOT NULL,
+  `entity_type` VARCHAR(50) NOT NULL,
+  `entity_id` INT UNSIGNED DEFAULT NULL,
+  `details` VARCHAR(500) NOT NULL,
+  `ip_address` VARCHAR(45) DEFAULT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_al_actor_id` (`actor_id`),
+  KEY `idx_al_action` (`action`),
+  KEY `idx_al_entity` (`entity_type`, `entity_id`),
+  KEY `idx_al_created_at` (`created_at`),
+  CONSTRAINT `fk_al_actor`
+    FOREIGN KEY (`actor_id`) REFERENCES `admins` (`id`)
+    ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================

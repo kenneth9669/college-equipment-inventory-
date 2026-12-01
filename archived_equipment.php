@@ -58,6 +58,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 );
                 $resStmt->execute([':id' => $restoreId]);
 
+                require_once __DIR__ . '/includes/audit.php';
+                logActivity($pdo, 'equipment.restored', 'equipment', $restoreId, 'Restored equipment "' . (string) $target['name'] . '" (' . (string) $target['asset_tag'] . ') from archive.');
                 $_SESSION['flash_success'] = 'Equipment "' . (string) $target['name'] . '" (' . (string) $target['asset_tag'] . ') was restored to active inventory.';
                 header('Location: archived_equipment.php');
                 exit;

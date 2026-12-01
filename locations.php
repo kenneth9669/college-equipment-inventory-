@@ -151,6 +151,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                         ':storage_area' => $formData['storage_area'],
                         ':notes'        => $notesVal,
                     ]);
+                    $newLocId = (int) $pdo->lastInsertId();
+                    require_once __DIR__ . '/includes/audit.php';
+                    logActivity($pdo, 'location.created', 'location', $newLocId, 'Created location "' . $displayLabel . '".');
                     $_SESSION['flash_success'] = 'Location "' . $displayLabel . '" was added successfully.';
                 } else {
                     $pdo->beginTransaction();
@@ -178,6 +181,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     ]);
 
                     $pdo->commit();
+                    require_once __DIR__ . '/includes/audit.php';
+                    logActivity($pdo, 'location.updated', 'location', $postedId, 'Updated location "' . $displayLabel . '".');
                     $_SESSION['flash_success'] = 'Location "' . $displayLabel . '" was updated successfully.';
                 }
 
@@ -232,6 +237,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                         $delStmt = $pdo->prepare('DELETE FROM locations WHERE id = :id LIMIT 1');
                         $delStmt->execute([':id' => $deleteId]);
 
+                        require_once __DIR__ . '/includes/audit.php';
+                        logActivity($pdo, 'location.deleted', 'location', $deleteId, 'Deleted location "' . $locLabel . '".');
                         $_SESSION['flash_success'] = 'Location "' . $locLabel . '" was deleted successfully.';
                         header('Location: locations.php');
                         exit;

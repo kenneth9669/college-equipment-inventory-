@@ -116,6 +116,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 ]);
 
                 $_SESSION['admin_full_name'] = $fullName;
+                require_once __DIR__ . '/includes/audit.php';
+                logActivity($pdo, 'profile.updated', 'user', $adminId, 'Updated own profile details.');
                 $_SESSION['flash_success'] = 'Administrator profile was updated successfully.';
                 header('Location: profile.php');
                 exit;
@@ -174,7 +176,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     } else {
                         $changeStmt = $pdo->prepare(
                             'UPDATE admins
-                             SET password_hash = :password_hash
+                             SET password_hash = :password_hash,
+                                 must_change_password = 0
                              WHERE id = :id
                              LIMIT 1'
                         );
@@ -185,8 +188,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
                         // Regenerate session ID and rotate CSRF token after password change
                         regenerateAdminSession();
+                        $_SESSION['must_change_password'] = false;
 
-                        $_SESSION['flash_success'] = 'Administrator password was changed successfully.';
+                        require_once __DIR__ . '/includes/audit.php';
+                        logActivity($pdo, 'auth.password_changed', 'user', $adminId, 'Changed account password.');
+
+                        $_SESSION['flash_success'] = 'Password was changed successfully.';
                         header('Location: profile.php');
                         exit;
                     }
@@ -222,6 +229,19 @@ require_once __DIR__ . '/includes/sidebar.php';
 
 <div class="page-body">
     <div class="container-xl">
+        <?php if (mustChangePassword()): ?>
+            <div class="alert alert-warning mb-3" role="alert">
+                <div class="d-flex">
+                    <div><i class="ti ti-alert-triangle icon alert-icon" aria-hidden="true"></i></div>
+                    <div>
+                        <h4 class="alert-title">Password Change Required</h4>
+                        <div class="text-secondary">
+                            Your account is using a temporary password. Please set a new password below before accessing other pages.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        <?php endif; ?>
         <div class="row row-cards">
             <!-- Left Column: Account Summary Card -->
             <div class="col-12 col-lg-4">

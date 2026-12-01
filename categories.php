@@ -112,6 +112,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                         ':name'        => $formData['name'],
                         ':description' => $descriptionValue,
                     ]);
+                    $newCatId = (int) $pdo->lastInsertId();
+                    require_once __DIR__ . '/includes/audit.php';
+                    logActivity($pdo, 'category.created', 'category', $newCatId, 'Created category "' . $formData['name'] . '".');
                     $_SESSION['flash_success'] = 'Category "' . $formData['name'] . '" was added successfully.';
                 } else {
                     $stmt = $pdo->prepare(
@@ -122,6 +125,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                         ':description' => $descriptionValue,
                         ':id'          => $postedId,
                     ]);
+                    require_once __DIR__ . '/includes/audit.php';
+                    logActivity($pdo, 'category.updated', 'category', $postedId, 'Updated category "' . $formData['name'] . '".');
                     $_SESSION['flash_success'] = 'Category "' . $formData['name'] . '" was updated successfully.';
                 }
 
@@ -167,6 +172,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                         $delStmt = $pdo->prepare('DELETE FROM categories WHERE id = :id LIMIT 1');
                         $delStmt->execute([':id' => $deleteId]);
 
+                        require_once __DIR__ . '/includes/audit.php';
+                        logActivity($pdo, 'category.deleted', 'category', $deleteId, 'Deleted category "' . (string) $categoryToDelete['name'] . '".');
                         $_SESSION['flash_success'] = 'Category "' . (string) $categoryToDelete['name'] . '" was deleted successfully.';
                         header('Location: categories.php');
                         exit;

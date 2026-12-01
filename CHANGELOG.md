@@ -4,6 +4,26 @@ All notable project milestones, assessments, and implementation changes are reco
 
 ---
 
+## [0.6.0] — 2026-12-02 — Milestone 4: Administration, Maintenance & Activity Logging
+
+### Database Migration & Schema
+- Saved pre-migration backup (`sql/backups/pre_milestone4_backup.sql`, gitignored) and applied idempotent migration `sql/migrations/003_milestone4_admin_maintenance_audit.sql` (synchronized in `sql/database.sql`).
+- Extended `admins` with `must_change_password` and `updated_at`.
+- Added `maintenance_records` (`equipment_id`, `borrowing_return_id`, `reported_by`, `assigned_to`, `source`, `affected_qty`, `issue_description`, `status`, `resolution_notes`, `resolved_by`, `resolved_at`) and `activity_logs` (`actor_id`, `actor_username`, `actor_role`, `action`, `entity_type`, `entity_id`, `details`, `ip_address`, `created_at`).
+
+### Administration, Maintenance & Audit Modules
+- Created `users.php` (`Administrator`-only): search/role/status/department filters, pagination, account creation/editing, activation/deactivation, CSPRNG temporary password generation/resets shown once (`must_change_password = 1`), and server-side guards against self-deactivation, self-demotion, or removing the last active `Administrator`.
+- Updated `includes/auth.php`, `login.php`, and `profile.php` to enforce first-login / reset temporary password changes before accessing application pages.
+- Created `maintenance.php` (`Administrator` & `Staff`): manual issue logging, filtering, assignment, and `Open` -> `In Progress` -> `Resolved` lifecycle tracking while preserving `available_qty`.
+- Updated `returns.php` to transactionally auto-create `Open` `maintenance_records` rows linked to `Damaged` or `Incomplete` returns without restoring damaged/incomplete units to available stock.
+- Created `includes/audit.php` (`logActivity()`, HTTP 403 direct-access protected) and `activity_logs.php` (`Administrator`-only audit log viewer with filters and pagination), wiring audit events across auth, user administration, inventory, categories, departments, locations, borrowing, returns, and maintenance without logging secrets.
+- Updated `includes/sidebar.php` and `includes/helpers.php` (`getMaintenanceStatusBadgeClass()`, `getMaintenanceSourceBadgeClass()`).
+
+### Verification
+- Added `tests/verify_milestone4.php` (`36/36` passed) and re-verified `tests/verify_milestone3.php` (`37/37` passed), `tests/verify_milestone2.php` (`25/25` passed), `tests/verify_milestone1.php` (`41/41` passed), `tests/verify_milestone0.php` (`64/64` passed), `php -l` (`40/40` PHP files passed), and `node --check assets/js/app.js`.
+
+---
+
 ## [0.5.0] — 2026-12-02 — Milestone 3: Borrowing & Returns Management
 
 ### Database Migration & Multi-Role Accounts

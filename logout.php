@@ -11,6 +11,8 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/csrf.php';
+require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/includes/audit.php';
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     startSecureSession();
@@ -22,6 +24,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
 requireValidCsrfToken();
 
 $wasLoggedIn = isAdminLoggedIn();
+if ($wasLoggedIn) {
+    logActivity($pdo, 'auth.logout', 'user', getCurrentUserId(), 'User signed out.');
+}
 
 // Clear session data, expire the session cookie, and destroy the session
 logoutAdmin();

@@ -301,3 +301,33 @@ if (!function_exists('escapeLikePattern')) {
         ]);
     }
 }
+
+if (!function_exists('getMaintenanceStatusBadgeClass')) {
+    /**
+     * Maps maintenance status (`Open`, `In Progress`, `Resolved`) to Tabler badges.
+     */
+    function getMaintenanceStatusBadgeClass(string $status): string
+    {
+        return match ($status) {
+            'Open'        => 'bg-red-lt',
+            'In Progress' => 'bg-yellow-lt',
+            'Resolved'    => 'bg-green-lt',
+            default       => 'bg-secondary-lt',
+        };
+    }
+}
+
+if (!function_exists('getMaintenanceSourceBadgeClass')) {
+    /**
+     * Maps maintenance source to Tabler badges.
+     */
+    function getMaintenanceSourceBadgeClass(string $source): string
+    {
+        return match ($source) {
+            'Damaged Return'    => 'bg-red-lt',
+            'Incomplete Return' => 'bg-orange-lt',
+            'Manual Inspection' => 'bg-azure-lt',
+            default             => 'bg-secondary-lt',
+        };
+    }
+}

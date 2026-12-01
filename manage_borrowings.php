@@ -85,6 +85,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 ]);
 
                 $pdo->commit();
+                require_once __DIR__ . '/includes/audit.php';
+                logActivity(
+                    $pdo,
+                    $action === 'approve' ? 'borrowing.approved' : 'borrowing.rejected',
+                    'borrowing',
+                    $reqId,
+                    ($action === 'approve' ? 'Approved' : 'Rejected') . ' borrowing request ' . (string) $row['reference_no'] . '.'
+                );
                 $_SESSION['flash_success'] = 'Borrowing request ' . (string) $row['reference_no']
                     . ' was ' . ($newStatus === 'Approved' ? 'approved and is ready for release.' : 'rejected.');
                 header('Location: manage_borrowings.php');

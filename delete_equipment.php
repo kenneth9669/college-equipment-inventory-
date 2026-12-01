@@ -85,6 +85,8 @@ if ($isPost) {
             $archiveStmt->execute([':id' => $equipmentId]);
 
             if ($archiveStmt->rowCount() > 0) {
+                require_once __DIR__ . '/includes/audit.php';
+                logActivity($pdo, 'equipment.archived', 'equipment', $equipmentId, 'Archived equipment "' . (string) $equipment['name'] . '" (' . (string) $equipment['asset_tag'] . ').');
                 $_SESSION['flash_success'] = 'Equipment "' . (string) $equipment['name'] . '" (' . (string) $equipment['asset_tag'] . ') was archived and hidden from active inventory.';
                 header('Location: equipment.php');
                 exit;

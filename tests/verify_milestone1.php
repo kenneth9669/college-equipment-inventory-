@@ -156,6 +156,9 @@ $expectedActiveMap = [
     '/departments.php'           => 'departments.php',
     '/locations.php'             => 'locations.php',
     '/reports.php'               => 'reports.php',
+    '/maintenance.php'           => 'maintenance.php',
+    '/users.php'                 => 'users.php',
+    '/activity_logs.php'         => 'activity_logs.php',
     '/scan_qr.php'               => 'scan_qr.php',
     '/profile.php'               => 'profile.php',
 ];
@@ -306,6 +309,8 @@ $validPostFiles = [
     'manage_borrowings.php',
     'release_equipment.php',
     'returns.php',
+    'maintenance.php',
+    'users.php',
 ];
 $invalidPostActions = [];
 foreach (array_keys($discoveredPostTargets) as $act) {

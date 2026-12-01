@@ -406,6 +406,7 @@ $status2 = (string) $pdo->query("SELECT status FROM borrowing_requests WHERE id 
 checkM3('Owner can cancel unreleased Approved request (status -> Cancelled)', $cancel2['status'] === 302 && $status2 === 'Cancelled');
 
 // Clean up temporary test data & restore exact database baseline
+$pdo->exec("DELETE FROM maintenance_records WHERE equipment_id IN ({$multiEqId}, {$archEqId})");
 $pdo->exec("DELETE FROM borrowing_requests WHERE id IN ({$reqId1}, {$reqId2})");
 $pdo->exec("DELETE FROM equipment_records WHERE id IN ({$multiEqId}, {$archEqId})");
 $pdo->exec('ALTER TABLE borrowing_requests AUTO_INCREMENT = 1');

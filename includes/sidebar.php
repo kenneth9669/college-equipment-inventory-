@@ -26,6 +26,7 @@ $adminFullName = $adminFullName ?? $adminUsername;
 $adminRoleLabel = $adminRoleLabel ?? getCurrentUserRole();
 $adminInitials = $adminInitials ?? getAdminInitials($adminFullName);
 $isStaffOrAdminUser = isStaffOrAdmin();
+$isAdminUser = hasRole(['Administrator']);
 
 $sidebarGroups = [
     'Overview' => [
@@ -109,6 +110,13 @@ $sidebarGroups = [
             'show'   => $isStaffOrAdminUser,
         ],
         [
+            'label'  => 'Maintenance',
+            'href'   => 'maintenance.php',
+            'icon'   => 'ti-tool',
+            'active' => $currentPage === 'maintenance.php',
+            'show'   => $isStaffOrAdminUser,
+        ],
+        [
             'label'  => 'Categories',
             'href'   => 'categories.php',
             'icon'   => 'ti-category',
@@ -144,6 +152,20 @@ $sidebarGroups = [
             'icon'   => 'ti-chart-bar',
             'active' => $currentPage === 'reports.php',
             'show'   => $isStaffOrAdminUser,
+        ],
+        [
+            'label'  => 'User Management',
+            'href'   => 'users.php',
+            'icon'   => 'ti-users',
+            'active' => $currentPage === 'users.php',
+            'show'   => $isAdminUser,
+        ],
+        [
+            'label'  => 'Activity Logs',
+            'href'   => 'activity_logs.php',
+            'icon'   => 'ti-list-details',
+            'active' => $currentPage === 'activity_logs.php',
+            'show'   => $isAdminUser,
         ],
         [
             'label'  => 'My Profile',

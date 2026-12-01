@@ -132,6 +132,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                         ':name'        => $formData['name'],
                         ':description' => $descVal,
                     ]);
+                    $newDeptId = (int) $pdo->lastInsertId();
+                    require_once __DIR__ . '/includes/audit.php';
+                    logActivity($pdo, 'department.created', 'department', $newDeptId, 'Created department "' . $formData['name'] . '" (' . $formData['code'] . ').');
                     $_SESSION['flash_success'] = 'Department "' . $formData['name'] . '" (' . $formData['code'] . ') was added successfully.';
                 } else {
                     $stmt = $pdo->prepare(
@@ -143,6 +146,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                         ':description' => $descVal,
                         ':id'          => $postedId,
                     ]);
+                    require_once __DIR__ . '/includes/audit.php';
+                    logActivity($pdo, 'department.updated', 'department', $postedId, 'Updated department "' . $formData['name'] . '" (' . $formData['code'] . ').');
                     $_SESSION['flash_success'] = 'Department "' . $formData['name'] . '" (' . $formData['code'] . ') was updated successfully.';
                 }
 
@@ -186,6 +191,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                         $delStmt = $pdo->prepare('DELETE FROM departments WHERE id = :id LIMIT 1');
                         $delStmt->execute([':id' => $deleteId]);
 
+                        require_once __DIR__ . '/includes/audit.php';
+                        logActivity($pdo, 'department.deleted', 'department', $deleteId, 'Deleted department "' . (string) $deptToDelete['name'] . '" (' . (string) $deptToDelete['code'] . ').');
                         $_SESSION['flash_success'] = 'Department "' . (string) $deptToDelete['name'] . '" was deleted successfully.';
                         header('Location: departments.php');
                         exit;

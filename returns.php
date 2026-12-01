@@ -20,6 +20,7 @@ require_once __DIR__ . '/includes/csrf.php';
 requireRole(['Administrator', 'Staff']);
 
 require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/includes/audit.php';
 
 $currentUserId = getCurrentUserId();
 $allowedReturnConditions = ['Good', 'Damaged', 'Incomplete'];
@@ -138,6 +139,33 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                                 ':cond'        => $returnCondition,
                                 ':remarks'     => $returnRemarks !== '' ? $returnRemarks : null,
                             ]);
+                            $returnId = (int) $pdo->lastInsertId();
+
+                            // 4b. Auto-create an Open maintenance record for Damaged or Incomplete returns
+                            if ($returnCondition !== 'Good') {
+                                $maintSource = $returnCondition === 'Damaged' ? 'Damaged Return' : 'Incomplete Return';
+                                $maintIssue = 'Auto-logged from borrowing ' . (string) $reqRow['reference_no']
+                                    . ' (' . $returnCondition . ', ' . $qtyReturned . ' unit(s)).'
+                                    . ($returnRemarks !== '' ? ' Remarks: ' . $returnRemarks : '');
+
+                                $insMaint = $pdo->prepare(
+                                    'INSERT INTO maintenance_records
+                                        (equipment_id, borrowing_return_id, reported_by, assigned_to, source, affected_qty, issue_description, status)
+                                     VALUES
+                                        (:eq_id, :ret_id, :reported_by, NULL, :source, :qty, :issue, \'Open\')'
+                                );
+                                $insMaint->execute([
+                                    ':eq_id'       => (int) $eqRow['id'],
+                                    ':ret_id'      => $returnId,
+                                    ':reported_by' => $currentUserId,
+                                    ':source'      => $maintSource,
+                                    ':qty'         => $qtyReturned,
+                                    ':issue'       => $maintIssue,
+                                ]);
+                                $maintId = (int) $pdo->lastInsertId();
+                            } else {
+                                $maintId = null;
+                            }
 
                             // 5. Update borrowing_requests counters and workflow status
                             $goodAdd = $returnCondition === 'Good' ? $qtyReturned : 0;
@@ -167,9 +195,27 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                             ]);
 
                             $pdo->commit();
+                            logActivity(
+                                $pdo,
+                                'borrowing.returned',
+                                'borrowing',
+                                $reqId,
+                                'Recorded ' . $returnCondition . ' return of ' . $qtyReturned . ' unit(s) for '
+                                    . (string) $reqRow['reference_no'] . ' (Status: ' . $newStatus . ').'
+                            );
+                            if ($maintId !== null) {
+                                logActivity(
+                                    $pdo,
+                                    'maintenance.auto_created',
+                                    'maintenance',
+                                    $maintId,
+                                    'Auto-created Open maintenance record from ' . $returnCondition . ' return on '
+                                        . (string) $reqRow['reference_no'] . '.'
+                                );
+                            }
                             $stockNote = $returnCondition === 'Good'
                                 ? 'Available inventory updated.'
-                                : 'Marked ' . $returnCondition . ' (excluded from available stock).';
+                                : 'Marked ' . $returnCondition . ' (excluded from available stock; maintenance record #' . $maintId . ' opened).';
                             $_SESSION['flash_success'] = 'Recorded return of ' . $qtyReturned . ' unit(s) for '
                                 . (string) $reqRow['reference_no'] . ' (' . $newStatus . '). ' . $stockNote;
                             header('Location: view_borrowing.php?id=' . $reqId);

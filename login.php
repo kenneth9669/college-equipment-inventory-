@@ -12,6 +12,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/csrf.php';
 require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/includes/audit.php';
 
 // If the administrator is already logged in, go straight to the dashboard
 if (isAdminLoggedIn()) {
@@ -38,7 +39,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     } else {
         try {
             $stmt = $pdo->prepare(
-                'SELECT id, username, full_name, role, is_active, password_hash
+                'SELECT id, username, full_name, role, is_active, must_change_password, password_hash
                  FROM admins
                  WHERE username = :username
                  LIMIT 1'
@@ -49,21 +50,59 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             if ($admin && password_verify($password, (string) $admin['password_hash'])) {
                 if ((int) ($admin['is_active'] ?? 1) !== 1) {
                     $loginError = 'This account has been deactivated. Please contact an administrator.';
+                    logActivity(
+                        $pdo,
+                        'auth.login_blocked',
+                        'user',
+                        (int) $admin['id'],
+                        'Login blocked for deactivated account.',
+                        (int) $admin['id'],
+                        (string) $admin['username'],
+                        (string) ($admin['role'] ?? '')
+                    );
                 } else {
+                    $mustChange = (int) ($admin['must_change_password'] ?? 0) === 1;
                     loginUser(
                         (int) $admin['id'],
                         (string) $admin['username'],
                         (string) ($admin['role'] ?? 'Administrator'),
-                        isset($admin['full_name']) ? (string) $admin['full_name'] : null
+                        isset($admin['full_name']) ? (string) $admin['full_name'] : null,
+                        $mustChange
                     );
-                    $_SESSION['flash_success'] = 'Welcome back, ' . (string) $admin['username'] . '!';
+                    logActivity(
+                        $pdo,
+                        'auth.login_success',
+                        'user',
+                        (int) $admin['id'],
+                        $mustChange ? 'User signed in (password change required).' : 'User signed in.',
+                        (int) $admin['id'],
+                        (string) $admin['username'],
+                        (string) ($admin['role'] ?? 'Administrator')
+                    );
 
+                    if ($mustChange) {
+                        $_SESSION['flash_error'] = 'You must change your temporary password before continuing.';
+                        header('Location: profile.php');
+                        exit;
+                    }
+
+                    $_SESSION['flash_success'] = 'Welcome back, ' . (string) $admin['username'] . '!';
                     header('Location: dashboard.php');
                     exit;
                 }
             } else {
                 // Generic error message prevents revealing whether the username exists
                 $loginError = 'Invalid username or password.';
+                logActivity(
+                    $pdo,
+                    'auth.login_failed',
+                    'user',
+                    $admin ? (int) $admin['id'] : null,
+                    'Failed login attempt for username "' . $username . '".',
+                    $admin ? (int) $admin['id'] : null,
+                    $username,
+                    $admin ? (string) ($admin['role'] ?? '') : ''
+                );
             }
         } catch (PDOException $e) {
             error_log('Admin login query error: ' . $e->getMessage());

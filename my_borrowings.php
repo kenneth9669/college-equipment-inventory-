@@ -61,6 +61,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 ]);
 
                 if ($updStmt->rowCount() > 0) {
+                    require_once __DIR__ . '/includes/audit.php';
+                    logActivity($pdo, 'borrowing.cancelled', 'borrowing', $reqId, 'Cancelled borrowing request ' . (string) $row['reference_no'] . '.');
                     $_SESSION['flash_success'] = 'Borrowing request ' . (string) $row['reference_no'] . ' was cancelled.';
                     header('Location: my_borrowings.php');
                     exit;

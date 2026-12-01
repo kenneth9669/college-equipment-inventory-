@@ -271,6 +271,8 @@ if ($notFoundError === '' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 ':id'               => $equipmentId,
             ]);
 
+            require_once __DIR__ . '/includes/audit.php';
+            logActivity($pdo, 'equipment.updated', 'equipment', $equipmentId, 'Updated equipment "' . $formData['name'] . '" (' . $formData['asset_tag'] . ', Qty: ' . $availableQty . '/' . $totalQty . ').');
             $_SESSION['flash_success'] = 'Equipment "' . $formData['name'] . '" (' . $formData['asset_tag'] . ') was updated successfully.';
 
             header('Location: view_equipment.php?id=' . $equipmentId);

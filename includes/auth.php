@@ -121,11 +121,23 @@ function isStaffOrAdmin(): bool
  * Protects a page so only an authenticated user can view it.
  * Unauthenticated visitors are redirected to login.php.
  */
+function mustChangePassword(): bool
+{
+    return !empty($_SESSION['must_change_password']);
+}
+
 function requireAdminLogin(): void
 {
     if (!isAdminLoggedIn()) {
         $_SESSION['flash_error'] = 'Please log in to access that page.';
         header('Location: login.php');
+        exit;
+    }
+
+    $currentScript = basename((string) ($_SERVER['PHP_SELF'] ?? ''));
+    if (mustChangePassword() && !in_array($currentScript, ['profile.php', 'logout.php'], true)) {
+        $_SESSION['flash_error'] = 'You must change your temporary password before continuing.';
+        header('Location: profile.php');
         exit;
     }
 }
@@ -195,7 +207,7 @@ function regenerateAdminSession(): void
  * Logs in an account (Administrator, Staff, or Student), regenerates session ID,
  * and rotates the CSRF token.
  */
-function loginUser(int $userId, string $username, string $role = 'Administrator', ?string $fullName = null): void
+function loginUser(int $userId, string $username, string $role = 'Administrator', ?string $fullName = null, bool $mustChangePassword = false): void
 {
     regenerateAdminSession();
 
@@ -206,6 +218,7 @@ function loginUser(int $userId, string $username, string $role = 'Administrator'
     $_SESSION['admin_username'] = $username;
     $_SESSION['user_role'] = $resolvedRole;
     $_SESSION['admin_full_name'] = $resolvedFullName !== '' ? $resolvedFullName : $username;
+    $_SESSION['must_change_password'] = $mustChangePassword;
 }
 
 /**

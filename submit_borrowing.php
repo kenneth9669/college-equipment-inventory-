@@ -170,6 +170,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             ]);
 
             $newReqId = (int) $pdo->lastInsertId();
+            require_once __DIR__ . '/includes/audit.php';
+            logActivity($pdo, 'borrowing.submitted', 'borrowing', $newReqId, 'Submitted borrowing request ' . $refNo . ' for ' . $requestedQty . ' unit(s).');
             $_SESSION['flash_success'] = 'Borrowing request ' . $refNo . ' submitted and is now Pending review.';
             header('Location: view_borrowing.php?id=' . $newReqId);
             exit;

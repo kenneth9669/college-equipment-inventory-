@@ -103,37 +103,17 @@ Enable Students and Staff to submit borrowing requests, Staff and Administrators
 
 ---
 
-## MILESTONE 4 — Administration, RBAC, Maintenance & Activity Logging *(Next Optional Phase)*
+## MILESTONE 4 — Administration, Maintenance & Activity Logging *(COMPLETED — 2026-12-02)*
 
 ### Objectives
-Introduce multi-role user management (Admin, Lab Staff, Student), server-side role-based access control, structured maintenance/repair tracking, and an immutable activity audit log.
+Provide Admin-only user account management with forced first-login password changes, structured equipment maintenance tracking linked to damaged/incomplete returns, and an accountability activity audit log.
 
-### Required Features
-- Unified `users` migration (`admin`, `staff`, `student` roles + `is_active` flag) preserving existing admin account.
-- Central authorization helper (`requireRole([...])`) enforced on every route and POST action.
-- User management page (`users.php` — Admin only: create, edit role, activate/deactivate, reset password).
-- Maintenance workflow (`maintenance.php`, `maintenance_records` table) linked to equipment items and damaged returns.
-- `activity_logs` table + viewer (`activity_logs.php` — Admin only) recording logins, CRUD, borrowing, return, and maintenance events.
-
-### Dependencies
-- Milestone 0 (and coordinated with Milestone 2 if borrower accounts are needed earlier).
-
-### Files Affected
-- New: `sql/migrations/003_users_maintenance_audit.sql`, `includes/authorize.php`, `users.php`, `maintenance.php`, `activity_logs.php`
-- Modified: `includes/auth.php`, `login.php`, `profile.php`, `includes/sidebar.php`, `includes/header.php`, all protected pages (role checks + log calls)
-
-### Acceptance Criteria
-- Students cannot access admin/staff endpoints (HTTP 403 enforced server-side, not just hidden in UI).
-- Deactivated users cannot log in or continue using existing sessions.
-- Every create/update/delete/borrow/return/maintenance action records an audit row.
-
-### Test Cases
-- TC-3.1: Access `users.php`, `categories.php`, `delete_equipment.php` as `student` -> HTTP 403.
-- TC-3.2: Deactivate user while logged in -> next request forces logout.
-- TC-3.3: Create maintenance ticket -> set In Progress -> Completed -> equipment condition updates cleanly and audit log records each step.
-
-### Completion Requirements
-RBAC matrix verified across all 3 roles, audit logging verified, docs updated.
+### Delivered Features
+- Additive idempotent migration `sql/migrations/003_milestone4_admin_maintenance_audit.sql` + updated `sql/database.sql` (pre-migration backup in `sql/backups/pre_milestone4_backup.sql`).
+- `users.php` (Admin-only user CRUD, role/department assignment, activation/deactivation, CSPRNG temporary password reset shown once, self-deactivation and last-admin protections) + `must_change_password` login redirect enforcement in `includes/auth.php`, `login.php`, and `profile.php`.
+- `maintenance.php` (`Open` -> `In Progress` -> `Resolved`, assignee, resolution notes, quantity preservation) + `returns.php` auto-creating `Open` maintenance records on `Damaged` and `Incomplete` returns.
+- `includes/audit.php` and `activity_logs.php` (Admin-only filtered audit trail across auth, users, inventory, borrowing, returns, and maintenance, zero secret exposure).
+- Verified via `tests/verify_milestone4.php` (`36/36`), `tests/verify_milestone3.php` (`37/37`), `tests/verify_milestone2.php` (`25/25`), `tests/verify_milestone1.php` (`41/41`), and `tests/verify_milestone0.php` (`64/64`).
 
 ---
 

@@ -141,6 +141,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                         ]);
 
                         $pdo->commit();
+                        require_once __DIR__ . '/includes/audit.php';
+                        logActivity(
+                            $pdo,
+                            'borrowing.released',
+                            'borrowing',
+                            $reqId,
+                            'Released ' . $qtyToRelease . ' unit(s) of ' . (string) $eqRow['asset_tag'] . ' for ' . (string) $reqRow['reference_no'] . '.'
+                        );
                         $_SESSION['flash_success'] = 'Released ' . $qtyToRelease . ' unit(s) of '
                             . (string) $eqRow['asset_tag'] . ' for ' . (string) $reqRow['reference_no'] . '.';
                         header('Location: view_borrowing.php?id=' . $reqId);
