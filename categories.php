@@ -11,24 +11,11 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/helpers.php';
 requireAdminLogin();
 
 require_once __DIR__ . '/includes/csrf.php';
 require_once __DIR__ . '/config/database.php';
-
-if (!function_exists('escapeLikePattern')) {
-    /**
-     * Escapes SQL LIKE special characters (!, %, _) for safe literal matching.
-     */
-    function escapeLikePattern(string $value, string $escapeChar = '!'): string
-    {
-        return strtr($value, [
-            $escapeChar => $escapeChar . $escapeChar,
-            '%'         => $escapeChar . '%',
-            '_'         => $escapeChar . '_',
-        ]);
-    }
-}
 
 $errors = [];
 $search = isset($_GET['search']) && is_string($_GET['search'])

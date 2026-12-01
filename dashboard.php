@@ -10,6 +10,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/helpers.php';
 requireAdminLogin();
 
 require_once __DIR__ . '/config/database.php';
@@ -70,19 +71,6 @@ try {
 } catch (PDOException $e) {
     error_log('Dashboard query error: ' . $e->getMessage());
     $dashboardError = 'Unable to load dashboard statistics right now.';
-}
-
-/**
- * Maps condition_status values to Bootstrap badge classes.
- */
-function getConditionBadgeClass(string $condition): string
-{
-    return match ($condition) {
-        'Good'         => 'bg-success-subtle text-success border border-success-subtle',
-        'Fair'         => 'bg-warning-subtle text-warning-emphasis border border-warning-subtle',
-        'Needs Repair' => 'bg-danger-subtle text-danger border border-danger-subtle',
-        default        => 'bg-secondary-subtle text-secondary',
-    };
 }
 
 $pageTitle = 'Dashboard';

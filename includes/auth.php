@@ -5,14 +5,36 @@ declare(strict_types=1);
  * Administrator Authentication & Session Protection Helpers
  *
  * File: includes/auth.php
- * Handles secure PHP sessions, login/logout state, and page protection.
+ * Handles HTTP security headers, secure PHP sessions, login/logout state,
+ * session regeneration, and page protection.
  */
+
+if (PHP_SAPI !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
+    http_response_code(403);
+    exit('Forbidden');
+}
+
+/**
+ * Sends baseline HTTP security headers when headers have not yet been sent.
+ */
+function sendSecurityHeaders(): void
+{
+    if (headers_sent()) {
+        return;
+    }
+
+    header('X-Frame-Options: DENY');
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+}
 
 /**
  * Starts a PHP session with safe cookie settings if one is not already active.
  */
 function startSecureSession(): void
 {
+    sendSecurityHeaders();
+
     if (session_status() === PHP_SESSION_ACTIVE) {
         return;
     }
@@ -62,14 +84,22 @@ function requireAdminLogin(): void
 }
 
 /**
- * Logs in an administrator and regenerates the session ID for security.
+ * Regenerates the active session ID and rotates the CSRF token.
+ * Call after authentication state changes (login, password change).
+ */
+function regenerateAdminSession(): void
+{
+    startSecureSession();
+    session_regenerate_id(true);
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
+/**
+ * Logs in an administrator, regenerates the session ID, and rotates the CSRF token.
  */
 function loginAdmin(int $adminId, string $username): void
 {
-    startSecureSession();
-
-    // Regenerate session ID on login to prevent session fixation attacks
-    session_regenerate_id(true);
+    regenerateAdminSession();
 
     $_SESSION['admin_id'] = $adminId;
     $_SESSION['admin_username'] = $username;

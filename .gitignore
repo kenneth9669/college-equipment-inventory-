@@ -1,0 +1,14 @@
+# Local environment & secret overrides (never commit credentials)
+config/database.local.php
+.env
+.env.*
+
+# Database backups & runtime logs
+sql/backups/
+*.log
+
+# OS & Office temporary files
+Thumbs.db
+Desktop.ini
+.DS_Store
+~$*

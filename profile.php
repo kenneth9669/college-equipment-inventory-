@@ -128,6 +128,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $passwordErrors[] = 'New password is required.';
         } elseif (mb_strlen($newPassword) < 8) {
             $passwordErrors[] = 'New password must be at least 8 characters.';
+        } elseif (strlen($newPassword) > 72) {
+            $passwordErrors[] = 'New password must not exceed 72 characters.';
         }
 
         if ($confirmPassword === '') {
@@ -165,6 +167,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                             ':password_hash' => $newPasswordHash,
                             ':id'            => $adminId,
                         ]);
+
+                        // Regenerate session ID and rotate CSRF token after password change
+                        regenerateAdminSession();
 
                         $_SESSION['flash_success'] = 'Administrator password was changed successfully.';
                         header('Location: profile.php');
@@ -341,9 +346,10 @@ require_once __DIR__ . '/includes/sidebar.php';
                                    id="newPassword"
                                    name="new_password"
                                    minlength="8"
+                                   maxlength="72"
                                    autocomplete="new-password"
                                    required>
-                            <div class="invalid-feedback">New password must be at least 8 characters.</div>
+                            <div class="invalid-feedback">New password must be between 8 and 72 characters.</div>
                         </div>
 
                         <div class="col-12 col-md-6">
@@ -355,9 +361,10 @@ require_once __DIR__ . '/includes/sidebar.php';
                                    id="confirmPassword"
                                    name="confirm_password"
                                    minlength="8"
+                                   maxlength="72"
                                    autocomplete="new-password"
                                    required>
-                            <div class="invalid-feedback">Please confirm the new password.</div>
+                            <div id="confirmPasswordFeedback" class="invalid-feedback">Please confirm the new password.</div>
                         </div>
                     </div>
 

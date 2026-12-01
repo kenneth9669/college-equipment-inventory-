@@ -11,6 +11,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/helpers.php';
 requireAdminLogin();
 
 require_once __DIR__ . '/config/database.php';
@@ -52,18 +53,6 @@ if ($hasSearch) {
             error_log('QR lookup query error in scan_qr.php: ' . $e->getMessage());
             $lookupError = 'Unable to search equipment records right now. Please try again.';
         }
-    }
-}
-
-if (!function_exists('getConditionBadgeClass')) {
-    function getConditionBadgeClass(string $condition): string
-    {
-        return match ($condition) {
-            'Good'         => 'bg-success-subtle text-success border border-success-subtle',
-            'Fair'         => 'bg-warning-subtle text-warning-emphasis border border-warning-subtle',
-            'Needs Repair' => 'bg-danger-subtle text-danger border border-danger-subtle',
-            default        => 'bg-secondary-subtle text-secondary',
-        };
     }
 }
 
@@ -151,13 +140,14 @@ require_once __DIR__ . '/includes/sidebar.php';
                                name="tag"
                                value="<?= e($assetTag) ?>"
                                maxlength="50"
+                               pattern="[A-Za-z0-9\-_]+"
                                placeholder="e.g., CEI-2026-001"
                                required>
                         <button type="submit" class="btn btn-primary">
                             <i class="bi bi-search me-1" aria-hidden="true"></i>
                             Search
                         </button>
-                        <div class="invalid-feedback">Please enter an Asset Tag.</div>
+                        <div class="invalid-feedback">Please enter a valid Asset Tag (letters, numbers, hyphens, and underscores only).</div>
                     </div>
                     <div class="form-text">
                         Useful if your computer does not have a webcam or camera access is blocked.
@@ -328,11 +318,13 @@ document.addEventListener('DOMContentLoaded', () => {
             stopBtn.disabled = true;
             readerBox.innerHTML = '<span>Camera unavailable. Use Manual Asset Tag Lookup on the right.</span>';
 
-            const errMsg = err && err.message ? err.message : String(err || 'Permission denied or no camera found');
-            setStatus(
-                'danger',
-                `<strong>Could not start camera:</strong> ${errMsg.replace(/[<>&"]/g, '')}. Please allow camera permission or use Manual Asset Tag Lookup.`
-            );
+            const errMsg = err && err.message ? String(err.message) : String(err || 'Permission denied or no camera found');
+            statusBox.className = 'alert alert-danger small mb-3';
+            statusBox.textContent = '';
+            const strongEl = document.createElement('strong');
+            strongEl.textContent = 'Could not start camera: ';
+            statusBox.appendChild(strongEl);
+            statusBox.appendChild(document.createTextNode(`${errMsg}. Please allow camera permission or use Manual Asset Tag Lookup.`));
         }
     });
 

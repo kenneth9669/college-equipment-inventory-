@@ -10,6 +10,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/helpers.php';
 requireAdminLogin();
 
 require_once __DIR__ . '/config/database.php';
@@ -62,18 +63,6 @@ if ($equipmentId <= 0 && $assetTagParam === '') {
     } catch (PDOException $e) {
         error_log('View equipment query error: ' . $e->getMessage());
         $pageError = 'Unable to load equipment details right now.';
-    }
-}
-
-if (!function_exists('getConditionBadgeClass')) {
-    function getConditionBadgeClass(string $condition): string
-    {
-        return match ($condition) {
-            'Good'         => 'bg-success-subtle text-success border border-success-subtle',
-            'Fair'         => 'bg-warning-subtle text-warning-emphasis border border-warning-subtle',
-            'Needs Repair' => 'bg-danger-subtle text-danger border border-danger-subtle',
-            default        => 'bg-secondary-subtle text-secondary',
-        };
     }
 }
 

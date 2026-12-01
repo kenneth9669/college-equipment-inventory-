@@ -9,6 +9,11 @@ declare(strict_types=1);
  * displays the copyright footer, and loads Bootstrap 5.3.3 JS Bundle and app.js.
  */
 
+if (PHP_SAPI !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
+    http_response_code(403);
+    exit('Forbidden');
+}
+
 $currentYear = date('Y');
 ?>
     </main><!-- End Main Page Content Area (opened in includes/sidebar.php) -->

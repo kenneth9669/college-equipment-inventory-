@@ -14,6 +14,13 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/csrf.php';
+
+if (PHP_SAPI !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
+    http_response_code(403);
+    exit('Forbidden');
+}
 
 // Protect administrator-only pages by default
 $requireAuth = $requireAuth ?? true;
@@ -21,14 +28,6 @@ if ($requireAuth) {
     requireAdminLogin();
 } else {
     startSecureSession();
-}
-
-// Helper to escape HTML output safely (avoids duplicate declarations)
-if (!function_exists('e')) {
-    function e(?string $value): string
-    {
-        return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
-    }
 }
 
 $pageTitle = $pageTitle ?? 'College Equipment Inventory Management System';
@@ -60,10 +59,10 @@ unset($_SESSION['flash_success'], $_SESSION['flash_error']);
     <!-- Custom Project Stylesheet -->
     <link href="assets/css/style.css" rel="stylesheet">
 </head>
-<body class="bg-light d-flex flex-column min-vh-100">
+<body class="d-flex flex-column min-vh-100">
 
 <header>
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm" aria-label="Main navigation">
+    <nav class="navbar navbar-expand-md navbar-dark bg-primary shadow-sm" aria-label="Main navigation">
         <div class="container-fluid px-3 px-lg-4">
             <!-- Website Branding with Equipment Icon -->
             <a class="navbar-brand d-flex align-items-center fw-semibold" href="dashboard.php">
@@ -73,7 +72,7 @@ unset($_SESSION['flash_success'], $_SESSION['flash_error']);
             </a>
 
             <?php if (isAdminLoggedIn()): ?>
-                <!-- Responsive Hamburger Button for Tablet/Mobile -->
+                <!-- Responsive Hamburger Button for Mobile (< 768px; tablet/desktop use left sidebar) -->
                 <button class="navbar-toggler"
                         type="button"
                         data-bs-toggle="collapse"
@@ -85,8 +84,8 @@ unset($_SESSION['flash_success'], $_SESSION['flash_error']);
                 </button>
 
                 <div class="collapse navbar-collapse" id="mainNavbar">
-                    <!-- Navigation Links -->
-                    <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3">
+                    <!-- Mobile-Only Navigation Links (hidden at >= md where sidebar is visible) -->
+                    <ul class="navbar-nav me-auto mb-2 mt-2 d-md-none">
                         <li class="nav-item">
                             <a class="nav-link <?= $currentPage === 'dashboard.php' ? 'active fw-semibold' : '' ?>"
                                href="dashboard.php">
@@ -131,15 +130,18 @@ unset($_SESSION['flash_success'], $_SESSION['flash_error']);
                         </li>
                     </ul>
 
-                    <!-- Logged-in Administrator Info & Logout -->
-                    <div class="d-flex align-items-center gap-3 mt-2 mt-lg-0">
+                    <!-- Logged-in Administrator Info & CSRF-Protected POST Logout -->
+                    <div class="d-flex align-items-center gap-3 mt-2 mt-md-0 ms-md-auto">
                         <span class="navbar-text text-white small mb-0">
                             <i class="bi bi-person-circle me-1" aria-hidden="true"></i>
                             Signed in as <strong><?= e($adminUsername) ?></strong>
                         </span>
-                        <a class="btn btn-outline-light btn-sm" href="logout.php">
-                            <i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i>Logout
-                        </a>
+                        <form method="POST" action="logout.php" class="d-inline m-0">
+                            <?= csrfField() ?>
+                            <button type="submit" class="btn btn-outline-light btn-sm">
+                                <i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i>Logout
+                            </button>
+                        </form>
                     </div>
                 </div>
             <?php endif; ?>

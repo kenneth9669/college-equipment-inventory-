@@ -275,12 +275,14 @@ footer {
     }
 }
 
-/* 15. Clean QR Label Print Mode */
+/* 15. Clean Print Mode (QR Labels & Inventory Reports) */
 @media print {
     header,
+    .navbar,
     .sidebar-panel,
     footer,
-    .no-print {
+    .no-print,
+    .filter-bar {
         display: none !important;
     }
 
@@ -291,13 +293,26 @@ footer {
     main {
         width: 100% !important;
         max-width: 100% !important;
+        flex: 0 0 100% !important;
         padding: 0 !important;
         margin: 0 !important;
+    }
+
+    .card,
+    .stat-card {
+        box-shadow: none !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
     }
 
     .qr-card {
         border: 2px solid #000000 !important;
         box-shadow: none !important;
+        break-inside: avoid;
         page-break-inside: avoid;
+    }
+
+    canvas {
+        max-height: 220px !important;
     }
 }

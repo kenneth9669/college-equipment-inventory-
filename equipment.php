@@ -10,6 +10,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/helpers.php';
 requireAdminLogin();
 
 require_once __DIR__ . '/config/database.php';
@@ -31,20 +32,6 @@ if (!in_array($conditionFilter, $allowedConditions, true)) {
     $conditionFilter = '';
 }
 
-if (!function_exists('escapeLikePattern')) {
-    /**
-     * Escapes SQL LIKE special characters (!, %, _) for safe literal matching.
-     */
-    function escapeLikePattern(string $value, string $escapeChar = '!'): string
-    {
-        return strtr($value, [
-            $escapeChar => $escapeChar . $escapeChar,
-            '%'         => $escapeChar . '%',
-            '_'         => $escapeChar . '_',
-        ]);
-    }
-}
-
 $categories = [];
 $equipmentList = [];
 $pageError = '';
@@ -60,11 +47,12 @@ try {
 
     if ($search !== '') {
         $likeValue = '%' . escapeLikePattern($search, '!') . '%';
-        $whereClauses[] = "(e.asset_tag LIKE :search_tag ESCAPE '!' OR e.name LIKE :search_name ESCAPE '!' OR e.serial_number LIKE :search_serial ESCAPE '!' OR e.location LIKE :search_location ESCAPE '!')";
+        $whereClauses[] = "(e.asset_tag LIKE :search_tag ESCAPE '!' OR e.name LIKE :search_name ESCAPE '!' OR e.serial_number LIKE :search_serial ESCAPE '!' OR e.location LIKE :search_location ESCAPE '!' OR c.name LIKE :search_category ESCAPE '!')";
         $params[':search_tag']      = $likeValue;
         $params[':search_name']     = $likeValue;
         $params[':search_serial']   = $likeValue;
         $params[':search_location'] = $likeValue;
+        $params[':search_category'] = $likeValue;
     }
 
     if ($categoryId > 0) {
@@ -95,18 +83,6 @@ try {
 } catch (PDOException $e) {
     error_log('Equipment list query error: ' . $e->getMessage());
     $pageError = 'Unable to load equipment records right now.';
-}
-
-if (!function_exists('getConditionBadgeClass')) {
-    function getConditionBadgeClass(string $condition): string
-    {
-        return match ($condition) {
-            'Good'         => 'bg-success-subtle text-success border border-success-subtle',
-            'Fair'         => 'bg-warning-subtle text-warning-emphasis border border-warning-subtle',
-            'Needs Repair' => 'bg-danger-subtle text-danger border border-danger-subtle',
-            default        => 'bg-secondary-subtle text-secondary',
-        };
-    }
 }
 
 $pageTitle = 'Equipment Records';

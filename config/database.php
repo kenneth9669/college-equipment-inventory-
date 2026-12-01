@@ -6,15 +6,38 @@ declare(strict_types=1);
  *
  * File: config/database.php
  * Connects PHP to the MySQL/MariaDB database `college_equipment_inventory`.
- * Default XAMPP credentials: host = 127.0.0.1, user = root, password = "" (empty).
+ * Supports environment variables and an optional untracked `config/database.local.php`
+ * override file so deployment credentials are never committed to Git.
  */
 
-$dbHost = '127.0.0.1';
-$dbPort = '3306';
-$dbName = 'college_equipment_inventory';
-$dbUser = 'root';
-$dbPass = '';
-$dbCharset = 'utf8mb4';
+if (PHP_SAPI !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
+    http_response_code(403);
+    exit('Forbidden');
+}
+
+$dbConfig = [
+    'host'    => getenv('CEI_DB_HOST') !== false ? (string) getenv('CEI_DB_HOST') : '127.0.0.1',
+    'port'    => getenv('CEI_DB_PORT') !== false ? (string) getenv('CEI_DB_PORT') : '3306',
+    'dbname'  => getenv('CEI_DB_NAME') !== false ? (string) getenv('CEI_DB_NAME') : 'college_equipment_inventory',
+    'user'    => getenv('CEI_DB_USER') !== false ? (string) getenv('CEI_DB_USER') : 'root',
+    'pass'    => getenv('CEI_DB_PASS') !== false ? (string) getenv('CEI_DB_PASS') : '',
+    'charset' => 'utf8mb4',
+];
+
+$localConfigFile = __DIR__ . '/database.local.php';
+if (is_file($localConfigFile)) {
+    $localOverrides = require $localConfigFile;
+    if (is_array($localOverrides)) {
+        $dbConfig = array_merge($dbConfig, $localOverrides);
+    }
+}
+
+$dbHost    = (string) $dbConfig['host'];
+$dbPort    = (string) $dbConfig['port'];
+$dbName    = (string) $dbConfig['dbname'];
+$dbUser    = (string) $dbConfig['user'];
+$dbPass    = (string) $dbConfig['pass'];
+$dbCharset = (string) $dbConfig['charset'];
 
 // Data Source Name (DSN): tells PDO which driver, server, port, database, and charset to use
 $dsn = "mysql:host={$dbHost};port={$dbPort};dbname={$dbName};charset={$dbCharset}";

@@ -102,42 +102,6 @@ require_once __DIR__ . '/includes/header.php';
 require_once __DIR__ . '/includes/sidebar.php';
 ?>
 
-<style media="print">
-    @media print {
-        body {
-            background: #ffffff !important;
-        }
-
-        .navbar,
-        header,
-        footer,
-        .sidebar-panel,
-        .no-print,
-        .filter-bar {
-            display: none !important;
-        }
-
-        main {
-            width: 100% !important;
-            max-width: 100% !important;
-            flex: 0 0 100% !important;
-        }
-
-        .card {
-            box-shadow: none !important;
-            break-inside: avoid;
-        }
-
-        .stat-card {
-            break-inside: avoid;
-        }
-
-        canvas {
-            max-height: 220px !important;
-        }
-    }
-</style>
-
 <!-- Print-only header -->
 <div class="d-none d-print-block mb-4 pb-2 border-bottom">
     <h1 class="h4 fw-bold mb-1">College Equipment Inventory Management System — Summary Report</h1>

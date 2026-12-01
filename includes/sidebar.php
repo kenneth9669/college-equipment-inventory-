@@ -9,6 +9,14 @@ declare(strict_types=1);
  * includes/header.php, then opens the <main> content area and flash alerts.
  */
 
+require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/csrf.php';
+
+if (PHP_SAPI !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
+    http_response_code(403);
+    exit('Forbidden');
+}
+
 $currentPage = $currentPage ?? basename($_SERVER['PHP_SELF'] ?? '');
 
 // Define sidebar navigation items cleanly in one array
@@ -93,10 +101,14 @@ $sidebarItems = [
 
         <ul class="nav nav-pills flex-column px-2">
             <li class="nav-item">
-                <a class="nav-link text-danger d-flex align-items-center sidebar-link" href="logout.php">
-                    <i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>
-                    <span>Logout</span>
-                </a>
+                <form method="POST" action="logout.php" class="m-0">
+                    <?= csrfField() ?>
+                    <button type="submit"
+                            class="nav-link text-danger d-flex align-items-center sidebar-link w-100 border-0 bg-transparent text-start">
+                        <i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>
+                        <span>Logout</span>
+                    </button>
+                </form>
             </li>
         </ul>
     </nav>

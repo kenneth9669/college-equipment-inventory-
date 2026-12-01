@@ -149,8 +149,8 @@ require_once __DIR__ . '/includes/header.php';
             </form>
         </div>
     </div>
-</main>
 
 <?php
+// Note: <main> opened above is closed inside includes/footer.php
 require_once __DIR__ . '/includes/footer.php';
 ?>

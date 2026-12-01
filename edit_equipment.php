@@ -276,9 +276,10 @@ require_once __DIR__ . '/includes/sidebar.php';
                                name="asset_tag"
                                value="<?= e($formData['asset_tag']) ?>"
                                maxlength="50"
+                               pattern="[A-Za-z0-9\-_]+"
                                required>
                         <div class="form-text">Unique identifier encoded in the equipment's QR code.</div>
-                        <div class="invalid-feedback">Please enter a unique Asset Tag.</div>
+                        <div class="invalid-feedback">Please enter a valid Asset Tag (letters, numbers, hyphens, and underscores only).</div>
                     </div>
 
                     <div class="col-12 col-md-6">

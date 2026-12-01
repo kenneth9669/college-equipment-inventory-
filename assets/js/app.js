@@ -10,6 +10,7 @@
 
 document.addEventListener('DOMContentLoaded', () => {
     initDeleteConfirmations();
+    initPasswordConfirmation();
     initFormValidation();
     initEquipmentFilter();
     initAutoDismissAlerts();
@@ -75,6 +76,53 @@ function initDeleteConfirmations() {
 }
 
 /**
+ * 2b. Password Confirmation Match Validation (Administrator Profile)
+ * Ensures #confirmPassword matches #newPassword before form submission.
+ */
+function initPasswordConfirmation() {
+    const newPasswordInput = document.getElementById('newPassword');
+    const confirmPasswordInput = document.getElementById('confirmPassword');
+    const feedbackEl = document.getElementById('confirmPasswordFeedback');
+
+    if (!newPasswordInput || !confirmPasswordInput) {
+        return;
+    }
+
+    const syncPasswordValidity = () => {
+        const newVal = newPasswordInput.value;
+        const confirmVal = confirmPasswordInput.value;
+
+        if (confirmVal === '') {
+            confirmPasswordInput.setCustomValidity('');
+            if (feedbackEl) {
+                feedbackEl.textContent = 'Please confirm the new password.';
+            }
+            return;
+        }
+
+        if (newVal !== confirmVal) {
+            confirmPasswordInput.setCustomValidity('New password and confirmation do not match.');
+            if (feedbackEl) {
+                feedbackEl.textContent = 'New password and confirmation do not match.';
+            }
+        } else {
+            confirmPasswordInput.setCustomValidity('');
+            if (feedbackEl) {
+                feedbackEl.textContent = 'Please confirm the new password.';
+            }
+        }
+    };
+
+    newPasswordInput.addEventListener('input', syncPasswordValidity);
+    confirmPasswordInput.addEventListener('input', syncPasswordValidity);
+
+    const parentForm = confirmPasswordInput.closest('form');
+    if (parentForm) {
+        parentForm.addEventListener('submit', syncPasswordValidity, true);
+    }
+}
+
+/**
  * 3. Bootstrap 5 Client-Side Form Validation & Double-Submit Guard
  * Provides instant field feedback while PHP still performs full server-side validation.
  */
@@ -109,8 +157,10 @@ function initFormValidation() {
 
 /**
  * 4. Instant Equipment Table Search & Filter (Progressive Enhancement)
- * Synchronizes server-side GET filters with client-side row filtering and
- * keeps the displayed equipment record count accurate after every change.
+ * Synchronizes server-side GET filters (search, category, condition) with
+ * client-side row filtering, avoids unnecessary reloads when narrowing within
+ * the loaded dataset, and reloads from the server when widening beyond a
+ * server-filtered query so results and counts are always accurate.
  */
 function initEquipmentFilter() {
     const filterForm = document.getElementById('equipmentFilterForm');
@@ -124,6 +174,9 @@ function initEquipmentFilter() {
         return;
     }
 
+    const serverSearch = filterForm
+        ? (filterForm.getAttribute('data-server-search') || '').trim().toLowerCase()
+        : '';
     const serverCategory = filterForm
         ? (filterForm.getAttribute('data-server-category') || '').trim()
         : '';
@@ -131,18 +184,47 @@ function initEquipmentFilter() {
         ? (filterForm.getAttribute('data-server-condition') || '').trim().toLowerCase()
         : '';
 
-    const needsServerReloadForCategory = () => {
-        if (!categorySelect || serverCategory === '') {
-            return false;
-        }
-        return categorySelect.value.trim() !== serverCategory;
-    };
+    const hasAnyServerFilter =
+        serverSearch !== '' || serverCategory !== '' || serverCondition !== '';
 
-    const needsServerReloadForCondition = () => {
-        if (!conditionSelect || serverCondition === '') {
+    let searchReloadTimer = null;
+
+    /**
+     * Returns true if the current form filter state could match records that
+     * were excluded by the initial server-side SQL WHERE clause.
+     */
+    const requiresServerReload = () => {
+        if (!filterForm) {
             return false;
         }
-        return conditionSelect.value.trim().toLowerCase() !== serverCondition;
+
+        const keyword = searchInput ? searchInput.value.trim().toLowerCase() : '';
+        const selectedCategory = categorySelect ? categorySelect.value.trim() : '';
+        const selectedCondition = conditionSelect ? conditionSelect.value.trim().toLowerCase() : '';
+
+        if (serverCategory !== '' && selectedCategory !== serverCategory) {
+            return true;
+        }
+
+        if (serverCondition !== '' && selectedCondition !== serverCondition) {
+            return true;
+        }
+
+        if (serverSearch !== '' && (keyword === '' || !keyword.includes(serverSearch))) {
+            return true;
+        }
+
+        // If the server returned 0 rows (so #equipmentTableBody wasn't rendered) due to filters,
+        // any change away from the exact server filter state requires a reload.
+        if (!tableBody && hasAnyServerFilter) {
+            return (
+                keyword !== serverSearch ||
+                selectedCategory !== serverCategory ||
+                selectedCondition !== serverCondition
+            );
+        }
+
+        return false;
     };
 
     const applyFilters = () => {
@@ -185,12 +267,26 @@ function initEquipmentFilter() {
     };
 
     if (searchInput) {
-        searchInput.addEventListener('input', applyFilters);
+        searchInput.addEventListener('input', () => {
+            if (searchReloadTimer !== null) {
+                window.clearTimeout(searchReloadTimer);
+                searchReloadTimer = null;
+            }
+
+            if (requiresServerReload() && filterForm) {
+                searchReloadTimer = window.setTimeout(() => {
+                    filterForm.submit();
+                }, 350);
+                return;
+            }
+
+            applyFilters();
+        });
     }
 
     if (categorySelect) {
         categorySelect.addEventListener('change', () => {
-            if (needsServerReloadForCategory() && filterForm) {
+            if (requiresServerReload() && filterForm) {
                 filterForm.submit();
                 return;
             }
@@ -200,7 +296,7 @@ function initEquipmentFilter() {
 
     if (conditionSelect) {
         conditionSelect.addEventListener('change', () => {
-            if (needsServerReloadForCondition() && filterForm) {
+            if (requiresServerReload() && filterForm) {
                 filterForm.submit();
                 return;
             }

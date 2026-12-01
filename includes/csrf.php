@@ -11,6 +11,11 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/auth.php';
 
+if (PHP_SAPI !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
+    http_response_code(403);
+    exit('Forbidden');
+}
+
 /**
  * Generates a new cryptographically secure CSRF token and saves it in the session.
  */
