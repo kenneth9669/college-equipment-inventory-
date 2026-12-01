@@ -2,12 +2,12 @@
 declare(strict_types=1);
 
 /**
- * QR Code Scanner & Asset Tag Lookup Page (Tabler UI)
+ * QR Code Scanner & Asset Tag Lookup Page (Tabler UI — Milestone 2)
  *
  * File: scan_qr.php
- * Lets the administrator scan an equipment QR code using the browser camera
- * (via html5-qrcode, processed locally in the browser) or enter an Asset Tag
- * manually, then looks up the matching record in MySQL using PDO.
+ * Scans an equipment QR code via `html5-qrcode` or looks up an Asset Tag
+ * manually, displaying department, structured location, quantity, derived
+ * availability status, and archive state.
  */
 
 require_once __DIR__ . '/includes/auth.php';
@@ -33,11 +33,16 @@ if ($hasSearch) {
     } else {
         try {
             $stmt = $pdo->prepare(
-                'SELECT e.id, e.asset_tag, e.name, e.serial_number, e.location,
-                        e.condition_status, e.notes, e.updated_at,
-                        c.name AS category_name
+                'SELECT e.id, e.asset_tag, e.name, e.serial_number,
+                        e.total_qty, e.available_qty, e.condition_status,
+                        e.notes, e.archived_at, e.updated_at,
+                        c.name AS category_name,
+                        d.code AS department_code, d.name AS department_name,
+                        l.building, l.room, l.storage_area
                  FROM equipment_records e
                  INNER JOIN categories c ON e.category_id = c.id
+                 INNER JOIN departments d ON e.department_id = d.id
+                 INNER JOIN locations l ON e.location_id = l.id
                  WHERE e.asset_tag = :asset_tag
                  LIMIT 1'
             );
@@ -117,7 +122,6 @@ require_once __DIR__ . '/includes/sidebar.php';
                             </div>
                         </div>
 
-                        <!-- QR Scanner Viewport -->
                         <div id="qr-reader"
                              class="border rounded bg-surface-secondary d-flex align-items-center justify-content-center text-secondary small p-3"
                              style="min-height: 260px;">
@@ -186,14 +190,29 @@ require_once __DIR__ . '/includes/sidebar.php';
                             </div>
                         </div>
                     <?php elseif ($equipment !== null): ?>
+                        <?php
+                        $isScanArchived = $equipment['archived_at'] !== null;
+                        $scanAvail = deriveAvailabilityStatus(
+                            (string) $equipment['condition_status'],
+                            (int) $equipment['total_qty'],
+                            (int) $equipment['available_qty']
+                        );
+                        ?>
                         <div class="card">
-                            <div class="card-status-top bg-green"></div>
+                            <div class="card-status-top <?= $isScanArchived ? 'bg-warning' : 'bg-green' ?>"></div>
                             <div class="card-header">
-                                <h3 class="card-title text-green">
-                                    <i class="ti ti-circle-check icon me-2 text-green" aria-hidden="true"></i>
-                                    Equipment Found
+                                <h3 class="card-title <?= $isScanArchived ? 'text-warning' : 'text-green' ?>">
+                                    <i class="ti <?= $isScanArchived ? 'ti-archive' : 'ti-circle-check' ?> icon me-2" aria-hidden="true"></i>
+                                    Equipment Found<?= $isScanArchived ? ' (Archived)' : '' ?>
                                 </h3>
-                                <div class="card-actions">
+                                <div class="card-actions d-flex gap-1">
+                                    <?php if ($isScanArchived): ?>
+                                        <span class="badge bg-secondary-lt">Archived</span>
+                                    <?php else: ?>
+                                        <span class="badge <?= e(getAvailabilityBadgeClass($scanAvail)) ?>">
+                                            <?= e($scanAvail) ?>
+                                        </span>
+                                    <?php endif; ?>
                                     <span class="badge <?= e(getConditionBadgeClass((string) $equipment['condition_status'])) ?>">
                                         <?= e((string) $equipment['condition_status']) ?>
                                     </span>
@@ -214,21 +233,34 @@ require_once __DIR__ . '/includes/sidebar.php';
                                     </div>
 
                                     <div class="datagrid-item">
+                                        <div class="datagrid-title">Department</div>
+                                        <div class="datagrid-content">
+                                            <span class="badge bg-azure-lt me-1"><?= e((string) $equipment['department_code']) ?></span>
+                                            <?= e((string) $equipment['department_name']) ?>
+                                        </div>
+                                    </div>
+
+                                    <div class="datagrid-item">
                                         <div class="datagrid-title">Category</div>
                                         <div class="datagrid-content"><?= e((string) $equipment['category_name']) ?></div>
                                     </div>
 
                                     <div class="datagrid-item">
                                         <div class="datagrid-title">Location</div>
-                                        <div class="datagrid-content"><?= e((string) $equipment['location']) ?></div>
+                                        <div class="datagrid-content">
+                                            <?= e(formatStructuredLocation(
+                                                (string) $equipment['building'],
+                                                (string) $equipment['room'],
+                                                (string) $equipment['storage_area']
+                                            )) ?>
+                                        </div>
                                     </div>
 
                                     <div class="datagrid-item">
-                                        <div class="datagrid-title">Serial Number</div>
+                                        <div class="datagrid-title">Quantity (Avail / Total)</div>
                                         <div class="datagrid-content">
-                                            <?= $equipment['serial_number'] !== null && $equipment['serial_number'] !== ''
-                                                ? e((string) $equipment['serial_number'])
-                                                : '<span class="text-secondary fst-italic">Not provided</span>' ?>
+                                            <span class="fw-semibold"><?= (int) $equipment['available_qty'] ?></span>
+                                            <span class="text-secondary">/ <?= (int) $equipment['total_qty'] ?></span>
                                         </div>
                                     </div>
                                 </div>
@@ -344,9 +376,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         lookupForm.submit();
                     }
                 },
-                () => {
-                    // Per-frame scan miss; keep scanning quietly
-                }
+                () => {}
             );
 
             setStatus('success', 'Camera active. Point an equipment QR code inside the scan box.');
@@ -371,7 +401,6 @@ document.addEventListener('DOMContentLoaded', () => {
         setStatus('info', 'Camera stopped. Click <strong>Start Scanner</strong> whenever you want to scan again.');
     });
 
-    // Stop camera cleanly if administrator leaves or reloads the page
     window.addEventListener('pagehide', () => {
         if (isRunning && html5QrCode) {
             html5QrCode.stop().catch(() => {});

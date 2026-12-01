@@ -2,12 +2,12 @@
 declare(strict_types=1);
 
 /**
- * Equipment Inventory Reports & Statistics Page (Tabler UI)
+ * Equipment Inventory Reports & Statistics Page (Tabler UI — Milestone 2)
  *
  * File: reports.php
- * Displays overall inventory counts, condition monitoring charts,
- * equipment grouped by category and location, maintenance alerts,
- * and a print-ready report view.
+ * Displays live active-inventory statistics (`archived_at IS NULL`), unit totals,
+ * condition & category charts, department/category/structured-location tables,
+ * and active items needing repair.
  */
 
 require_once __DIR__ . '/includes/auth.php';
@@ -18,71 +18,102 @@ require_once __DIR__ . '/config/database.php';
 
 $summary = [
     'total_equipment'  => 0,
+    'total_units'      => 0,
+    'available_units'  => 0,
+    'archived_records' => 0,
     'total_categories' => 0,
+    'total_departments'=> 0,
     'good_count'       => 0,
     'fair_count'       => 0,
     'repair_count'     => 0,
 ];
 $byCategory = [];
+$byDepartment = [];
 $byLocation = [];
 $repairItems = [];
 $reportError = '';
 
 try {
-    // 1. Overall equipment totals and condition counts
+    // 1. Overall active equipment totals, unit counts, and condition breakdown
     $sumStmt = $pdo->query(
         "SELECT
             COUNT(*) AS total_equipment,
+            COALESCE(SUM(total_qty), 0) AS total_units,
+            COALESCE(SUM(available_qty), 0) AS available_units,
             COALESCE(SUM(CASE WHEN condition_status = 'Good' THEN 1 ELSE 0 END), 0) AS good_count,
             COALESCE(SUM(CASE WHEN condition_status = 'Fair' THEN 1 ELSE 0 END), 0) AS fair_count,
             COALESCE(SUM(CASE WHEN condition_status = 'Needs Repair' THEN 1 ELSE 0 END), 0) AS repair_count
-         FROM equipment_records"
+         FROM equipment_records
+         WHERE archived_at IS NULL"
     );
     $sumRow = $sumStmt->fetch();
     if ($sumRow) {
         $summary['total_equipment'] = (int) $sumRow['total_equipment'];
+        $summary['total_units']     = (int) $sumRow['total_units'];
+        $summary['available_units'] = (int) $sumRow['available_units'];
         $summary['good_count']      = (int) $sumRow['good_count'];
         $summary['fair_count']      = (int) $sumRow['fair_count'];
         $summary['repair_count']    = (int) $sumRow['repair_count'];
     }
 
-    // 2. Total categories
-    $catTotalStmt = $pdo->query('SELECT COUNT(*) FROM categories');
-    $summary['total_categories'] = (int) $catTotalStmt->fetchColumn();
+    $summary['archived_records']  = (int) $pdo->query('SELECT COUNT(*) FROM equipment_records WHERE archived_at IS NOT NULL')->fetchColumn();
+    $summary['total_categories']  = (int) $pdo->query('SELECT COUNT(*) FROM categories')->fetchColumn();
+    $summary['total_departments'] = (int) $pdo->query('SELECT COUNT(*) FROM departments')->fetchColumn();
 
-    // 3. Equipment grouped by category with condition breakdown
+    // 2. Active equipment grouped by category
     $catGroupStmt = $pdo->query(
         "SELECT c.id, c.name,
                 COUNT(e.id) AS total_items,
+                COALESCE(SUM(e.total_qty), 0) AS total_units,
+                COALESCE(SUM(e.available_qty), 0) AS available_units,
                 COALESCE(SUM(CASE WHEN e.condition_status = 'Good' THEN 1 ELSE 0 END), 0) AS good_items,
                 COALESCE(SUM(CASE WHEN e.condition_status = 'Fair' THEN 1 ELSE 0 END), 0) AS fair_items,
                 COALESCE(SUM(CASE WHEN e.condition_status = 'Needs Repair' THEN 1 ELSE 0 END), 0) AS repair_items
          FROM categories c
-         LEFT JOIN equipment_records e ON e.category_id = c.id
+         LEFT JOIN equipment_records e ON e.category_id = c.id AND e.archived_at IS NULL
          GROUP BY c.id, c.name
          ORDER BY total_items DESC, c.name ASC"
     );
     $byCategory = $catGroupStmt->fetchAll();
 
-    // 4. Equipment grouped by location with condition breakdown
+    // 3. Active equipment grouped by department
+    $deptGroupStmt = $pdo->query(
+        "SELECT d.id, d.code, d.name,
+                COUNT(e.id) AS total_items,
+                COALESCE(SUM(e.total_qty), 0) AS total_units,
+                COALESCE(SUM(e.available_qty), 0) AS available_units
+         FROM departments d
+         LEFT JOIN equipment_records e ON e.department_id = d.id AND e.archived_at IS NULL
+         GROUP BY d.id, d.code, d.name
+         ORDER BY total_items DESC, d.name ASC"
+    );
+    $byDepartment = $deptGroupStmt->fetchAll();
+
+    // 4. Active equipment grouped by structured location
     $locGroupStmt = $pdo->query(
-        "SELECT location,
-                COUNT(*) AS total_items,
-                COALESCE(SUM(CASE WHEN condition_status = 'Good' THEN 1 ELSE 0 END), 0) AS good_items,
-                COALESCE(SUM(CASE WHEN condition_status = 'Fair' THEN 1 ELSE 0 END), 0) AS fair_items,
-                COALESCE(SUM(CASE WHEN condition_status = 'Needs Repair' THEN 1 ELSE 0 END), 0) AS repair_items
-         FROM equipment_records
-         GROUP BY location
-         ORDER BY total_items DESC, location ASC"
+        "SELECT l.id, l.building, l.room, l.storage_area,
+                COUNT(e.id) AS total_items,
+                COALESCE(SUM(e.total_qty), 0) AS total_units,
+                COALESCE(SUM(e.available_qty), 0) AS available_units,
+                COALESCE(SUM(CASE WHEN e.condition_status = 'Needs Repair' THEN 1 ELSE 0 END), 0) AS repair_items
+         FROM locations l
+         LEFT JOIN equipment_records e ON e.location_id = l.id AND e.archived_at IS NULL
+         GROUP BY l.id, l.building, l.room, l.storage_area
+         ORDER BY total_items DESC, l.building ASC, l.room ASC"
     );
     $byLocation = $locGroupStmt->fetchAll();
 
-    // 5. Items needing repair
+    // 5. Active items needing repair
     $repairStmt = $pdo->query(
-        "SELECT e.id, e.asset_tag, e.name, e.location, e.notes, c.name AS category_name
+        "SELECT e.id, e.asset_tag, e.name, e.total_qty, e.available_qty, e.notes,
+                c.name AS category_name,
+                d.code AS department_code,
+                l.building, l.room, l.storage_area
          FROM equipment_records e
          INNER JOIN categories c ON e.category_id = c.id
-         WHERE e.condition_status = 'Needs Repair'
+         INNER JOIN departments d ON e.department_id = d.id
+         INNER JOIN locations l ON e.location_id = l.id
+         WHERE e.archived_at IS NULL AND e.condition_status = 'Needs Repair'
          ORDER BY e.updated_at DESC, e.id DESC"
     );
     $repairItems = $repairStmt->fetchAll();
@@ -91,7 +122,6 @@ try {
     $reportError = 'Unable to load report statistics right now.';
 }
 
-// Prepare JSON-safe chart data
 $categoryLabels = array_map(static fn(array $r): string => (string) $r['name'], $byCategory);
 $categoryCounts = array_map(static fn(array $r): int => (int) $r['total_items'], $byCategory);
 
@@ -150,8 +180,9 @@ require_once __DIR__ . '/includes/sidebar.php';
             <div class="col-6 col-md-4 col-xl">
                 <div class="card stat-card">
                     <div class="card-body">
-                        <div class="subheader">Total Equipment</div>
+                        <div class="subheader">Active Records</div>
                         <div class="h1 mb-0 mt-1"><?= $summary['total_equipment'] ?></div>
+                        <div class="text-secondary small mt-1"><?= $summary['archived_records'] ?> archived</div>
                     </div>
                 </div>
             </div>
@@ -159,8 +190,11 @@ require_once __DIR__ . '/includes/sidebar.php';
             <div class="col-6 col-md-4 col-xl">
                 <div class="card stat-card">
                     <div class="card-body">
-                        <div class="subheader">Categories</div>
-                        <div class="h1 mb-0 mt-1 text-blue"><?= $summary['total_categories'] ?></div>
+                        <div class="subheader">Units (Avail / Total)</div>
+                        <div class="h1 mb-0 mt-1 text-blue">
+                            <?= $summary['available_units'] ?> <span class="fs-3 text-secondary fw-normal">/ <?= $summary['total_units'] ?></span>
+                        </div>
+                        <div class="text-secondary small mt-1"><?= $summary['total_departments'] ?> depts &middot; <?= $summary['total_categories'] ?> cats</div>
                     </div>
                 </div>
             </div>
@@ -234,9 +268,8 @@ require_once __DIR__ . '/includes/sidebar.php';
             </div>
         </div>
 
-        <!-- Grouped Tables Row -->
+        <!-- Grouped Tables Row: Category & Department -->
         <div class="row row-cards mb-3">
-            <!-- Grouped by Category -->
             <div class="col-12 col-lg-6">
                 <div class="card h-100">
                     <div class="card-header">
@@ -253,9 +286,8 @@ require_once __DIR__ . '/includes/sidebar.php';
                                 <thead>
                                     <tr>
                                         <th>Category</th>
-                                        <th class="text-center">Total</th>
-                                        <th class="text-center">Good</th>
-                                        <th class="text-center">Fair</th>
+                                        <th class="text-center">Records</th>
+                                        <th class="text-center">Avail / Total</th>
                                         <th class="text-center">Repair</th>
                                     </tr>
                                 </thead>
@@ -274,8 +306,9 @@ require_once __DIR__ . '/includes/sidebar.php';
                                                 </div>
                                             </td>
                                             <td class="text-center fw-bold"><?= (int) $cat['total_items'] ?></td>
-                                            <td class="text-center text-green"><?= (int) $cat['good_items'] ?></td>
-                                            <td class="text-center text-yellow"><?= (int) $cat['fair_items'] ?></td>
+                                            <td class="text-center text-secondary">
+                                                <?= (int) $cat['available_units'] ?> / <?= (int) $cat['total_units'] ?>
+                                            </td>
                                             <td class="text-center text-red"><?= (int) $cat['repair_items'] ?></td>
                                         </tr>
                                     <?php endforeach; ?>
@@ -286,47 +319,47 @@ require_once __DIR__ . '/includes/sidebar.php';
                 </div>
             </div>
 
-            <!-- Grouped by Location -->
             <div class="col-12 col-lg-6">
                 <div class="card h-100">
                     <div class="card-header">
                         <h3 class="card-title">
-                            <i class="ti ti-map-pin icon me-2 text-primary" aria-hidden="true"></i>
-                            Equipment Grouped by Location
+                            <i class="ti ti-building icon me-2 text-primary" aria-hidden="true"></i>
+                            Equipment Grouped by Department
                         </h3>
                     </div>
-                    <?php if (empty($byLocation)): ?>
-                        <div class="card-body text-center text-secondary">No equipment locations recorded yet.</div>
+                    <?php if (empty($byDepartment)): ?>
+                        <div class="card-body text-center text-secondary">No departments available.</div>
                     <?php else: ?>
                         <div class="table-responsive">
                             <table class="table table-vcenter table-hover card-table">
                                 <thead>
                                     <tr>
-                                        <th>Location</th>
-                                        <th class="text-center">Total</th>
-                                        <th class="text-center">Good</th>
-                                        <th class="text-center">Fair</th>
-                                        <th class="text-center">Repair</th>
+                                        <th>Department</th>
+                                        <th class="text-center">Records</th>
+                                        <th class="text-center">Avail / Total Units</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <?php foreach ($byLocation as $loc): ?>
+                                    <?php foreach ($byDepartment as $dept): ?>
                                         <?php
                                         $pct = $summary['total_equipment'] > 0
-                                            ? round(((int) $loc['total_items'] / $summary['total_equipment']) * 100)
+                                            ? round(((int) $dept['total_items'] / $summary['total_equipment']) * 100)
                                             : 0;
                                         ?>
                                         <tr>
                                             <td>
-                                                <div class="fw-medium"><?= e((string) $loc['location']) ?></div>
+                                                <div class="fw-medium">
+                                                    <span class="badge bg-azure-lt me-1"><?= e((string) $dept['code']) ?></span>
+                                                    <?= e((string) $dept['name']) ?>
+                                                </div>
                                                 <div class="progress progress-xs mt-1" aria-hidden="true">
                                                     <div class="progress-bar bg-azure" style="width: <?= $pct ?>%;"></div>
                                                 </div>
                                             </td>
-                                            <td class="text-center fw-bold"><?= (int) $loc['total_items'] ?></td>
-                                            <td class="text-center text-green"><?= (int) $loc['good_items'] ?></td>
-                                            <td class="text-center text-yellow"><?= (int) $loc['fair_items'] ?></td>
-                                            <td class="text-center text-red"><?= (int) $loc['repair_items'] ?></td>
+                                            <td class="text-center fw-bold"><?= (int) $dept['total_items'] ?></td>
+                                            <td class="text-center text-secondary">
+                                                <?= (int) $dept['available_units'] ?> / <?= (int) $dept['total_units'] ?>
+                                            </td>
                                         </tr>
                                     <?php endforeach; ?>
                                 </tbody>
@@ -337,7 +370,51 @@ require_once __DIR__ . '/includes/sidebar.php';
             </div>
         </div>
 
-        <!-- Equipment Needing Repair -->
+        <!-- Grouped by Structured Location -->
+        <div class="card mb-3">
+            <div class="card-header">
+                <h3 class="card-title">
+                    <i class="ti ti-map-pin icon me-2 text-primary" aria-hidden="true"></i>
+                    Equipment Grouped by Structured Location
+                </h3>
+            </div>
+            <?php if (empty($byLocation)): ?>
+                <div class="card-body text-center text-secondary">No locations recorded yet.</div>
+            <?php else: ?>
+                <div class="table-responsive">
+                    <table class="table table-vcenter table-hover card-table">
+                        <thead>
+                            <tr>
+                                <th>Building &rsaquo; Room/Laboratory &rsaquo; Storage</th>
+                                <th class="text-center">Records</th>
+                                <th class="text-center">Avail / Total Units</th>
+                                <th class="text-center">Needs Repair</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($byLocation as $loc): ?>
+                                <tr>
+                                    <td class="fw-medium">
+                                        <?= e(formatStructuredLocation(
+                                            (string) $loc['building'],
+                                            (string) $loc['room'],
+                                            (string) $loc['storage_area']
+                                        )) ?>
+                                    </td>
+                                    <td class="text-center fw-bold"><?= (int) $loc['total_items'] ?></td>
+                                    <td class="text-center text-secondary">
+                                        <?= (int) $loc['available_units'] ?> / <?= (int) $loc['total_units'] ?>
+                                    </td>
+                                    <td class="text-center text-red"><?= (int) $loc['repair_items'] ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+        </div>
+
+        <!-- Active Equipment Needing Repair -->
         <div class="card">
             <div class="card-header">
                 <h3 class="card-title">
@@ -357,9 +434,9 @@ require_once __DIR__ . '/includes/sidebar.php';
                         <div class="empty-icon text-green">
                             <i class="ti ti-circle-check icon" aria-hidden="true"></i>
                         </div>
-                        <p class="empty-title">All equipment operational</p>
+                        <p class="empty-title">All active equipment operational</p>
                         <p class="empty-subtitle text-secondary">
-                            No equipment items are currently marked as <strong>Needs Repair</strong>.
+                            No active equipment items are currently marked as <strong>Needs Repair</strong>.
                         </p>
                     </div>
                 </div>
@@ -370,8 +447,8 @@ require_once __DIR__ . '/includes/sidebar.php';
                             <tr>
                                 <th>Asset Tag</th>
                                 <th>Equipment Name</th>
-                                <th>Category</th>
-                                <th>Location</th>
+                                <th>Dept &amp; Category</th>
+                                <th>Structured Location</th>
                                 <th>Notes</th>
                                 <th class="w-1 text-end d-print-none no-print">Action</th>
                             </tr>
@@ -383,8 +460,17 @@ require_once __DIR__ . '/includes/sidebar.php';
                                         <span class="asset-tag-pill"><?= e((string) $item['asset_tag']) ?></span>
                                     </td>
                                     <td class="fw-medium"><?= e((string) $item['name']) ?></td>
-                                    <td class="text-secondary"><?= e((string) $item['category_name']) ?></td>
-                                    <td class="text-secondary"><?= e((string) $item['location']) ?></td>
+                                    <td>
+                                        <span class="badge bg-azure-lt me-1"><?= e((string) $item['department_code']) ?></span>
+                                        <span class="text-secondary small"><?= e((string) $item['category_name']) ?></span>
+                                    </td>
+                                    <td class="text-secondary small">
+                                        <?= e(formatStructuredLocation(
+                                            (string) $item['building'],
+                                            (string) $item['room'],
+                                            (string) $item['storage_area']
+                                        )) ?>
+                                    </td>
                                     <td class="text-secondary small">
                                         <?= $item['notes'] !== null && $item['notes'] !== ''
                                             ? e((string) $item['notes'])
@@ -464,7 +550,7 @@ document.addEventListener('DOMContentLoaded', () => {
             data: {
                 labels: <?= json_encode($categoryLabels, $jsonFlags) ?>,
                 datasets: [{
-                    label: 'Equipment Count',
+                    label: 'Active Equipment Records',
                     data: <?= json_encode($categoryCounts, $jsonFlags) ?>,
                     backgroundColor: '#206bc4',
                     borderRadius: 4

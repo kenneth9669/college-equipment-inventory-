@@ -139,16 +139,19 @@ check('Admin login succeeds', $loginPost['status'] === 302);
 
 // 3. Verify all 10 authenticated pages: Tabler shell, sibling order, active nav, zero legacy Bootstrap icons
 $expectedActiveMap = [
-    '/dashboard.php'          => 'dashboard.php',
-    '/equipment.php'          => 'equipment.php',
-    '/add_equipment.php'      => 'add_equipment.php',
-    '/view_equipment.php?id=1'=> 'equipment.php',
-    '/edit_equipment.php?id=1'=> 'equipment.php',
-    '/delete_equipment.php?id=1' => 'equipment.php',
-    '/categories.php'         => 'categories.php',
-    '/reports.php'            => 'reports.php',
-    '/scan_qr.php'            => 'scan_qr.php',
-    '/profile.php'            => 'profile.php',
+    '/dashboard.php'            => 'dashboard.php',
+    '/equipment.php'            => 'equipment.php',
+    '/add_equipment.php'        => 'add_equipment.php',
+    '/archived_equipment.php'   => 'archived_equipment.php',
+    '/view_equipment.php?id=1'  => 'equipment.php',
+    '/edit_equipment.php?id=1'  => 'equipment.php',
+    '/delete_equipment.php?id=1'=> 'equipment.php',
+    '/categories.php'           => 'categories.php',
+    '/departments.php'          => 'departments.php',
+    '/locations.php'            => 'locations.php',
+    '/reports.php'              => 'reports.php',
+    '/scan_qr.php'              => 'scan_qr.php',
+    '/profile.php'              => 'profile.php',
 ];
 
 foreach ($expectedActiveMap as $route => $expectedActiveHref) {
@@ -287,7 +290,10 @@ $validPostFiles = [
     'add_equipment.php',
     'edit_equipment.php',
     'delete_equipment.php',
+    'archived_equipment.php',
     'categories.php',
+    'departments.php',
+    'locations.php',
     'profile.php',
 ];
 $invalidPostActions = [];

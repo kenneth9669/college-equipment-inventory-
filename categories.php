@@ -212,7 +212,10 @@ if ($editId > 0 && empty($errors) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === '
 // Fetch categories list with optional search and equipment counts
 $categories = [];
 try {
-    $sql = 'SELECT c.id, c.name, c.description, c.created_at, COUNT(e.id) AS item_count
+    $sql = 'SELECT c.id, c.name, c.description, c.created_at,
+                   COUNT(e.id) AS item_count,
+                   COALESCE(SUM(CASE WHEN e.archived_at IS NULL THEN 1 ELSE 0 END), 0) AS active_count,
+                   COALESCE(SUM(CASE WHEN e.archived_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS archived_count
             FROM categories c
             LEFT JOIN equipment_records e ON e.category_id = c.id';
     $params = [];
@@ -419,8 +422,11 @@ require_once __DIR__ . '/includes/sidebar.php';
                                             <td>
                                                 <a href="equipment.php?category_id=<?= (int) $cat['id'] ?>"
                                                    class="badge bg-blue-lt text-decoration-none">
-                                                    <?= (int) $cat['item_count'] ?> item<?= (int) $cat['item_count'] === 1 ? '' : 's' ?>
+                                                    <?= (int) $cat['active_count'] ?> active
                                                 </a>
+                                                <?php if ((int) $cat['archived_count'] > 0): ?>
+                                                    <span class="badge bg-secondary-lt ms-1"><?= (int) $cat['archived_count'] ?> archived</span>
+                                                <?php endif; ?>
                                             </td>
                                             <td class="text-end">
                                                 <div class="btn-list flex-nowrap justify-content-end">

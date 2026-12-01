@@ -54,10 +54,28 @@ $sidebarGroups = [
             'active' => $currentPage === 'add_equipment.php',
         ],
         [
+            'label'  => 'Archived Equipment',
+            'href'   => 'archived_equipment.php',
+            'icon'   => 'ti-archive',
+            'active' => $currentPage === 'archived_equipment.php',
+        ],
+        [
             'label'  => 'Categories',
             'href'   => 'categories.php',
             'icon'   => 'ti-category',
             'active' => $currentPage === 'categories.php',
+        ],
+        [
+            'label'  => 'Departments',
+            'href'   => 'departments.php',
+            'icon'   => 'ti-building',
+            'active' => $currentPage === 'departments.php',
+        ],
+        [
+            'label'  => 'Locations',
+            'href'   => 'locations.php',
+            'icon'   => 'ti-map-pin',
+            'active' => $currentPage === 'locations.php',
         ],
         [
             'label'  => 'Scan QR Code',

@@ -263,14 +263,17 @@ $getLogout = httpRequest('GET', $baseUrl . '/logout.php', $cookies);
 $stillLoggedIn = httpRequest('GET', $baseUrl . '/dashboard.php', $cookies);
 recordResult('GET logout rejected (HTTP 405) & session preserved', $getLogout['status'] === 405 && $stillLoggedIn['status'] === 200, "logout={$getLogout['status']}, dash={$stillLoggedIn['status']}");
 
-// 10. Reversible Equipment CRUD + QR + Category-Name Search
+// 10. Reversible Equipment CRUD + QR + Category-Name Search + Soft Archive
 $addRes = httpRequest('POST', $baseUrl . '/add_equipment.php', $cookies, [
     'csrf_token'       => $postLoginCsrf,
     'asset_tag'        => 'M0-VERIFY-001',
     'name'             => 'Milestone Zero Test Multimeter',
     'category_id'      => '4',
+    'department_id'    => '4',
+    'location_id'      => '4',
     'serial_number'    => 'SN-M0-999',
-    'location'         => 'Verification Lab',
+    'total_qty'        => '2',
+    'available_qty'    => '1',
     'condition_status' => 'Good',
     'notes'            => 'Automated reversible test item.',
 ]);
@@ -288,14 +291,17 @@ $editRes = httpRequest('POST', $baseUrl . '/edit_equipment.php?id=' . $newEqId, 
     'asset_tag'        => 'M0-VERIFY-001',
     'name'             => 'Milestone Zero Test Multimeter Updated',
     'category_id'      => '4',
+    'department_id'    => '4',
+    'location_id'      => '4',
     'serial_number'    => 'SN-M0-999-UPD',
-    'location'         => 'Verification Lab B',
+    'total_qty'        => '2',
+    'available_qty'    => '1',
     'condition_status' => 'Fair',
     'notes'            => 'Updated note.',
 ]);
 recordResult('Edit equipment record', $editRes['status'] === 302);
 
-// Search by category name on server (newly synchronized in equipment.php)
+// Search by category name on server (synchronized in equipment.php)
 $searchCatRes = httpRequest('GET', $baseUrl . '/equipment.php?search=Laboratory+Instruments&condition=Fair', $cookies);
 recordResult('Server search + condition filter synchronized (matches category name)', $searchCatRes['status'] === 200 && strpos($searchCatRes['body'], 'M0-VERIFY-001') !== false);
 
@@ -304,13 +310,14 @@ $qrFound = httpRequest('GET', $baseUrl . '/scan_qr.php?tag=M0-VERIFY-001', $cook
 $qrMissing = httpRequest('GET', $baseUrl . '/scan_qr.php?tag=DOES-NOT-EXIST-999', $cookies);
 recordResult('QR tag lookup (found & missing states)', strpos($qrFound['body'], 'Equipment Found') !== false && strpos($qrMissing['body'], 'No equipment record found') !== false);
 
-// Delete temporary equipment
+// Archive temporary equipment via delete_equipment.php, verify active count restored, then clean up test row
 $delRes = httpRequest('POST', $baseUrl . '/delete_equipment.php?id=' . $newEqId, $cookies, [
     'csrf_token' => $postLoginCsrf,
     'id'         => (string) $newEqId,
 ]);
-$eqCountAfter = (int) $pdo->query('SELECT COUNT(*) FROM equipment_records')->fetchColumn();
-recordResult('Delete temporary equipment & restore count', $delRes['status'] === 302 && $eqCountAfter === $eqCountBefore, "count={$eqCountAfter}");
+$activeCountAfter = (int) $pdo->query('SELECT COUNT(*) FROM equipment_records WHERE archived_at IS NULL')->fetchColumn();
+$pdo->prepare('DELETE FROM equipment_records WHERE id = :id')->execute([':id' => $newEqId]);
+recordResult('Archive temporary equipment & restore active count', $delRes['status'] === 302 && $activeCountAfter === $eqCountBefore, "active={$activeCountAfter}");
 
 // 11. Reversible Category CRUD + FK Delete Restriction
 $catCreate = httpRequest('POST', $baseUrl . '/categories.php', $cookies, [

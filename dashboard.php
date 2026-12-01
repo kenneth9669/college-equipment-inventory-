@@ -2,11 +2,12 @@
 declare(strict_types=1);
 
 /**
- * Administrator Dashboard (Tabler UI)
+ * Administrator Dashboard (Tabler UI — Milestone 2)
  *
  * File: dashboard.php
- * Displays live database equipment counts, condition monitoring statistics,
- * category breakdown, and the most recently added equipment records.
+ * Displays live active-inventory metrics (`archived_at IS NULL`) including
+ * total records, total & available physical units, derived availability breakdown,
+ * department & category summaries, and recent equipment records.
  */
 
 require_once __DIR__ . '/includes/auth.php';
@@ -16,52 +17,89 @@ requireAdminLogin();
 require_once __DIR__ . '/config/database.php';
 
 $stats = [
-    'total_equipment'  => 0,
-    'good_count'       => 0,
-    'fair_count'       => 0,
-    'repair_count'     => 0,
+    'active_records'   => 0,
+    'total_units'      => 0,
+    'available_units'  => 0,
+    'available_items'  => 0,
+    'attention_items'  => 0, // Low Stock + All Borrowed
+    'low_stock_items'  => 0,
+    'borrowed_items'   => 0,
+    'maintenance_items'=> 0, // Needs Repair
+    'archived_records' => 0,
     'total_categories' => 0,
+    'total_departments'=> 0,
+    'total_locations'  => 0,
 ];
 $recentEquipment = [];
+$departmentSummary = [];
 $categorySummary = [];
 $dashboardError = '';
 
+$availCaseSql = getAvailabilitySqlCase('e');
+
 try {
-    // 1. Fetch overall equipment counts and condition breakdown in one query
+    // 1. Fetch live active inventory counts, quantities, and derived availability breakdown
     $statsStmt = $pdo->query(
         "SELECT
-            COUNT(*) AS total_equipment,
-            COALESCE(SUM(CASE WHEN condition_status = 'Good' THEN 1 ELSE 0 END), 0) AS good_count,
-            COALESCE(SUM(CASE WHEN condition_status = 'Fair' THEN 1 ELSE 0 END), 0) AS fair_count,
-            COALESCE(SUM(CASE WHEN condition_status = 'Needs Repair' THEN 1 ELSE 0 END), 0) AS repair_count
-         FROM equipment_records"
+            COUNT(*) AS active_records,
+            COALESCE(SUM(e.total_qty), 0) AS total_units,
+            COALESCE(SUM(e.available_qty), 0) AS available_units,
+            COALESCE(SUM(CASE WHEN ({$availCaseSql}) = 'Available' THEN 1 ELSE 0 END), 0) AS available_items,
+            COALESCE(SUM(CASE WHEN ({$availCaseSql}) = 'Low Stock' THEN 1 ELSE 0 END), 0) AS low_stock_items,
+            COALESCE(SUM(CASE WHEN ({$availCaseSql}) = 'All Borrowed' THEN 1 ELSE 0 END), 0) AS borrowed_items,
+            COALESCE(SUM(CASE WHEN ({$availCaseSql}) = 'Maintenance' THEN 1 ELSE 0 END), 0) AS maintenance_items
+         FROM equipment_records e
+         WHERE e.archived_at IS NULL"
     );
     $row = $statsStmt->fetch();
     if ($row) {
-        $stats['total_equipment'] = (int) $row['total_equipment'];
-        $stats['good_count']      = (int) $row['good_count'];
-        $stats['fair_count']      = (int) $row['fair_count'];
-        $stats['repair_count']    = (int) $row['repair_count'];
+        $stats['active_records']    = (int) $row['active_records'];
+        $stats['total_units']       = (int) $row['total_units'];
+        $stats['available_units']   = (int) $row['available_units'];
+        $stats['available_items']   = (int) $row['available_items'];
+        $stats['low_stock_items']   = (int) $row['low_stock_items'];
+        $stats['borrowed_items']    = (int) $row['borrowed_items'];
+        $stats['attention_items']   = $stats['low_stock_items'] + $stats['borrowed_items'];
+        $stats['maintenance_items'] = (int) $row['maintenance_items'];
     }
 
-    // 2. Fetch total categories count
-    $catCountStmt = $pdo->query('SELECT COUNT(*) AS total_categories FROM categories');
-    $stats['total_categories'] = (int) $catCountStmt->fetchColumn();
+    // 2. Reference entity counts & archived count
+    $stats['archived_records']  = (int) $pdo->query('SELECT COUNT(*) FROM equipment_records WHERE archived_at IS NOT NULL')->fetchColumn();
+    $stats['total_categories']  = (int) $pdo->query('SELECT COUNT(*) FROM categories')->fetchColumn();
+    $stats['total_departments'] = (int) $pdo->query('SELECT COUNT(*) FROM departments')->fetchColumn();
+    $stats['total_locations']   = (int) $pdo->query('SELECT COUNT(*) FROM locations')->fetchColumn();
 
-    // 3. Fetch 5 most recent equipment records with their category name
+    // 3. Fetch 5 most recent active equipment records
     $recentStmt = $pdo->query(
-        'SELECT e.id, e.asset_tag, e.name, e.location, e.condition_status, e.created_at,
-                c.name AS category_name
+        'SELECT e.id, e.asset_tag, e.name, e.total_qty, e.available_qty, e.condition_status,
+                c.name AS category_name,
+                d.code AS department_code,
+                l.building, l.room, l.storage_area
          FROM equipment_records e
          INNER JOIN categories c ON e.category_id = c.id
+         INNER JOIN departments d ON e.department_id = d.id
+         INNER JOIN locations l ON e.location_id = l.id
+         WHERE e.archived_at IS NULL
          ORDER BY e.created_at DESC, e.id DESC
          LIMIT 5'
     );
     $recentEquipment = $recentStmt->fetchAll();
 
-    // 4. Fetch equipment count per category
+    // 4. Active equipment count per department
+    $deptSummaryStmt = $pdo->query(
+        'SELECT d.id, d.code, d.name,
+                COALESCE(SUM(CASE WHEN e.archived_at IS NULL THEN 1 ELSE 0 END), 0) AS item_count
+         FROM departments d
+         LEFT JOIN equipment_records e ON e.department_id = d.id
+         GROUP BY d.id, d.code, d.name
+         ORDER BY d.name ASC'
+    );
+    $departmentSummary = $deptSummaryStmt->fetchAll();
+
+    // 5. Active equipment count per category
     $catSummaryStmt = $pdo->query(
-        'SELECT c.id, c.name, COUNT(e.id) AS item_count
+        'SELECT c.id, c.name,
+                COALESCE(SUM(CASE WHEN e.archived_at IS NULL THEN 1 ELSE 0 END), 0) AS item_count
          FROM categories c
          LEFT JOIN equipment_records e ON e.category_id = c.id
          GROUP BY c.id, c.name
@@ -124,9 +162,12 @@ require_once __DIR__ . '/includes/sidebar.php';
                                 </span>
                             </div>
                             <div class="col">
-                                <div class="text-secondary small text-uppercase fw-semibold">Total Equipment</div>
-                                <div class="h2 mb-0 fw-bold"><?= $stats['total_equipment'] ?></div>
-                                <div class="text-secondary small">Across <?= $stats['total_categories'] ?> categories</div>
+                                <div class="text-secondary small text-uppercase fw-semibold">Active Equipment</div>
+                                <div class="h2 mb-0 fw-bold"><?= $stats['active_records'] ?></div>
+                                <div class="text-secondary small">
+                                    <?= $stats['total_units'] ?> total unit<?= $stats['total_units'] === 1 ? '' : 's' ?>
+                                    &middot; <?= $stats['total_departments'] ?> depts
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -143,9 +184,11 @@ require_once __DIR__ . '/includes/sidebar.php';
                                 </span>
                             </div>
                             <div class="col">
-                                <div class="text-secondary small text-uppercase fw-semibold">Good Condition</div>
-                                <div class="h2 mb-0 fw-bold"><?= $stats['good_count'] ?></div>
-                                <div class="text-secondary small">Ready for regular use</div>
+                                <div class="text-secondary small text-uppercase fw-semibold">Available</div>
+                                <div class="h2 mb-0 fw-bold"><?= $stats['available_items'] ?></div>
+                                <div class="text-secondary small">
+                                    <?= $stats['available_units'] ?> unit<?= $stats['available_units'] === 1 ? '' : 's' ?> on hand
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -157,14 +200,16 @@ require_once __DIR__ . '/includes/sidebar.php';
                     <div class="card-body">
                         <div class="row align-items-center">
                             <div class="col-auto">
-                                <span class="bg-yellow-lt avatar">
+                                <span class="bg-orange-lt avatar">
                                     <i class="ti ti-alert-circle icon" aria-hidden="true"></i>
                                 </span>
                             </div>
                             <div class="col">
-                                <div class="text-secondary small text-uppercase fw-semibold">Fair Condition</div>
-                                <div class="h2 mb-0 fw-bold"><?= $stats['fair_count'] ?></div>
-                                <div class="text-secondary small">Monitor during inspection</div>
+                                <div class="text-secondary small text-uppercase fw-semibold">Low / All Borrowed</div>
+                                <div class="h2 mb-0 fw-bold"><?= $stats['attention_items'] ?></div>
+                                <div class="text-secondary small">
+                                    <?= $stats['low_stock_items'] ?> low stock &middot; <?= $stats['borrowed_items'] ?> all out
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -181,9 +226,11 @@ require_once __DIR__ . '/includes/sidebar.php';
                                 </span>
                             </div>
                             <div class="col">
-                                <div class="text-secondary small text-uppercase fw-semibold">Needs Repair</div>
-                                <div class="h2 mb-0 fw-bold"><?= $stats['repair_count'] ?></div>
-                                <div class="text-secondary small">Requires maintenance</div>
+                                <div class="text-secondary small text-uppercase fw-semibold">Maintenance</div>
+                                <div class="h2 mb-0 fw-bold"><?= $stats['maintenance_items'] ?></div>
+                                <div class="text-secondary small">
+                                    <?= $stats['archived_records'] ?> archived record<?= $stats['archived_records'] === 1 ? '' : 's' ?>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -191,19 +238,17 @@ require_once __DIR__ . '/includes/sidebar.php';
             </div>
         </div>
 
-        <!-- Recent Equipment & Category Breakdown -->
+        <!-- Recent Equipment & Department / Category Summaries -->
         <div class="row row-cards">
             <div class="col-12 col-lg-8">
                 <div class="card h-100">
                     <div class="card-header">
                         <h3 class="card-title">
                             <i class="ti ti-clock icon me-2 text-primary" aria-hidden="true"></i>
-                            Recent Equipment Records
+                            Recent Active Equipment
                         </h3>
                         <div class="card-actions">
-                            <a href="equipment.php" class="btn btn-sm btn-outline-primary">
-                                View All
-                            </a>
+                            <a href="equipment.php" class="btn btn-sm btn-outline-primary">View All</a>
                         </div>
                     </div>
 
@@ -213,9 +258,9 @@ require_once __DIR__ . '/includes/sidebar.php';
                                 <div class="empty-icon">
                                     <i class="ti ti-inbox icon" aria-hidden="true"></i>
                                 </div>
-                                <p class="empty-title">No equipment records found</p>
+                                <p class="empty-title">No active equipment records found</p>
                                 <p class="empty-subtitle text-secondary">
-                                    Register your first college equipment item to begin tracking inventory.
+                                    Register equipment items or restore archived records to populate your inventory.
                                 </p>
                                 <div class="empty-action">
                                     <a href="add_equipment.php" class="btn btn-primary">
@@ -231,27 +276,47 @@ require_once __DIR__ . '/includes/sidebar.php';
                                 <thead>
                                     <tr>
                                         <th>Asset Tag</th>
-                                        <th>Equipment Name</th>
-                                        <th>Category</th>
+                                        <th>Equipment</th>
                                         <th>Location</th>
-                                        <th>Condition</th>
+                                        <th class="text-center">Qty</th>
+                                        <th>Availability</th>
                                         <th class="w-1"></th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <?php foreach ($recentEquipment as $item): ?>
+                                        <?php
+                                        $avail = deriveAvailabilityStatus(
+                                            (string) $item['condition_status'],
+                                            (int) $item['total_qty'],
+                                            (int) $item['available_qty']
+                                        );
+                                        ?>
                                         <tr>
                                             <td>
-                                                <span class="asset-tag-pill">
-                                                    <?= e((string) $item['asset_tag']) ?>
-                                                </span>
+                                                <span class="asset-tag-pill"><?= e((string) $item['asset_tag']) ?></span>
                                             </td>
-                                            <td class="fw-medium"><?= e((string) $item['name']) ?></td>
-                                            <td class="text-secondary"><?= e((string) $item['category_name']) ?></td>
-                                            <td class="text-secondary"><?= e((string) $item['location']) ?></td>
                                             <td>
-                                                <span class="badge <?= e(getConditionBadgeClass((string) $item['condition_status'])) ?>">
-                                                    <?= e((string) $item['condition_status']) ?>
+                                                <div class="fw-medium"><?= e((string) $item['name']) ?></div>
+                                                <div class="text-secondary small">
+                                                    <span class="badge bg-azure-lt me-1"><?= e((string) $item['department_code']) ?></span>
+                                                    <?= e((string) $item['category_name']) ?>
+                                                </div>
+                                            </td>
+                                            <td class="text-secondary small">
+                                                <?= e(formatStructuredLocation(
+                                                    (string) $item['building'],
+                                                    (string) $item['room'],
+                                                    (string) $item['storage_area']
+                                                )) ?>
+                                            </td>
+                                            <td class="text-center">
+                                                <span class="fw-semibold"><?= (int) $item['available_qty'] ?></span>
+                                                <span class="text-secondary">/ <?= (int) $item['total_qty'] ?></span>
+                                            </td>
+                                            <td>
+                                                <span class="badge <?= e(getAvailabilityBadgeClass($avail)) ?>">
+                                                    <?= e($avail) ?>
                                                 </span>
                                             </td>
                                             <td class="text-end">
@@ -270,7 +335,44 @@ require_once __DIR__ . '/includes/sidebar.php';
             </div>
 
             <div class="col-12 col-lg-4">
-                <div class="card h-100">
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="ti ti-building icon me-2 text-primary" aria-hidden="true"></i>
+                            Departments
+                            <span class="badge bg-blue-lt ms-1"><?= $stats['total_departments'] ?></span>
+                        </h3>
+                        <div class="card-actions">
+                            <a href="departments.php" class="btn btn-sm">Manage</a>
+                        </div>
+                    </div>
+                    <?php if (empty($departmentSummary)): ?>
+                        <div class="card-body text-secondary small">No departments configured.</div>
+                    <?php else: ?>
+                        <div class="table-responsive">
+                            <table class="table table-vcenter table-hover card-table">
+                                <tbody>
+                                    <?php foreach ($departmentSummary as $dept): ?>
+                                        <tr>
+                                            <td>
+                                                <a href="equipment.php?department_id=<?= (int) $dept['id'] ?>"
+                                                   class="text-reset text-decoration-none d-flex align-items-center gap-2">
+                                                    <span class="badge bg-azure-lt"><?= e((string) $dept['code']) ?></span>
+                                                    <span class="fw-medium"><?= e((string) $dept['name']) ?></span>
+                                                </a>
+                                            </td>
+                                            <td class="text-end">
+                                                <span class="badge bg-blue-lt"><?= (int) $dept['item_count'] ?></span>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    <?php endif; ?>
+                </div>
+
+                <div class="card">
                     <div class="card-header">
                         <h3 class="card-title">
                             <i class="ti ti-category icon me-2 text-primary" aria-hidden="true"></i>
@@ -281,20 +383,11 @@ require_once __DIR__ . '/includes/sidebar.php';
                             <a href="categories.php" class="btn btn-sm">Manage</a>
                         </div>
                     </div>
-
                     <?php if (empty($categorySummary)): ?>
-                        <div class="card-body text-secondary small">
-                            No categories configured yet.
-                        </div>
+                        <div class="card-body text-secondary small">No categories configured.</div>
                     <?php else: ?>
                         <div class="table-responsive">
                             <table class="table table-vcenter table-hover card-table">
-                                <thead>
-                                    <tr>
-                                        <th>Category</th>
-                                        <th class="text-end">Items</th>
-                                    </tr>
-                                </thead>
                                 <tbody>
                                     <?php foreach ($categorySummary as $cat): ?>
                                         <tr>
@@ -305,9 +398,7 @@ require_once __DIR__ . '/includes/sidebar.php';
                                                 </a>
                                             </td>
                                             <td class="text-end">
-                                                <span class="badge bg-blue-lt">
-                                                    <?= (int) $cat['item_count'] ?>
-                                                </span>
+                                                <span class="badge bg-blue-lt"><?= (int) $cat['item_count'] ?></span>
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>

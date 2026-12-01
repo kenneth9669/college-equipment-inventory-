@@ -6,7 +6,8 @@ declare(strict_types=1);
  *
  * File: includes/helpers.php
  * Centralizes HTML output escaping, SQL LIKE wildcard escaping,
- * Tabler UI badge/status mappings, and administrator avatar initials.
+ * Tabler UI badge/status mappings, derived availability rules,
+ * structured location formatting, and administrator avatar initials.
  */
 
 if (PHP_SAPI !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
@@ -51,6 +52,96 @@ if (!function_exists('getConditionIconClass')) {
             'Needs Repair' => 'ti-tool',
             default        => 'ti-help-circle',
         };
+    }
+}
+
+if (!function_exists('deriveAvailabilityStatus')) {
+    /**
+     * Deterministically derives availability status from real inventory fields.
+     * Matches `getAvailabilitySqlCase()` exactly.
+     *
+     * Statuses: Available | Low Stock | All Borrowed | Maintenance
+     */
+    function deriveAvailabilityStatus(string $conditionStatus, int $totalQty, int $availableQty): string
+    {
+        if ($conditionStatus === 'Needs Repair') {
+            return 'Maintenance';
+        }
+
+        if ($availableQty <= 0) {
+            return 'All Borrowed';
+        }
+
+        if ($availableQty < $totalQty && ($availableQty === 1 || ($availableQty * 3) <= $totalQty)) {
+            return 'Low Stock';
+        }
+
+        return 'Available';
+    }
+}
+
+if (!function_exists('getAvailabilitySqlCase')) {
+    /**
+     * Returns the SQL CASE expression computing derived availability status
+     * for `equipment_records` (matches `deriveAvailabilityStatus()` 1-to-1).
+     */
+    function getAvailabilitySqlCase(string $alias = 'e'): string
+    {
+        if (!preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $alias)) {
+            throw new InvalidArgumentException('Invalid SQL table alias.');
+        }
+
+        return "CASE
+            WHEN {$alias}.condition_status = 'Needs Repair' THEN 'Maintenance'
+            WHEN {$alias}.available_qty = 0 THEN 'All Borrowed'
+            WHEN {$alias}.available_qty < {$alias}.total_qty AND ({$alias}.available_qty = 1 OR ({$alias}.available_qty * 3) <= {$alias}.total_qty) THEN 'Low Stock'
+            ELSE 'Available'
+        END";
+    }
+}
+
+if (!function_exists('getAvailabilityBadgeClass')) {
+    /**
+     * Maps derived availability status to Tabler tinted badge classes.
+     */
+    function getAvailabilityBadgeClass(string $availabilityStatus): string
+    {
+        return match ($availabilityStatus) {
+            'Available'    => 'bg-green-lt',
+            'Low Stock'    => 'bg-orange-lt',
+            'All Borrowed' => 'bg-purple-lt',
+            'Maintenance'  => 'bg-red-lt',
+            default        => 'bg-secondary-lt',
+        };
+    }
+}
+
+if (!function_exists('formatStructuredLocation')) {
+    /**
+     * Formats Building -> Room/Laboratory -> Cabinet/Storage cleanly.
+     */
+    function formatStructuredLocation(
+        string $building,
+        string $room,
+        ?string $storageArea = null,
+        string $separator = ' › '
+    ): string {
+        $b = trim($building);
+        $r = trim($room);
+        $s = trim((string) $storageArea);
+
+        $parts = [];
+        if ($b !== '') {
+            $parts[] = $b;
+        }
+        if ($r !== '') {
+            $parts[] = $r;
+        }
+        if ($s !== '') {
+            $parts[] = $s;
+        }
+
+        return implode($separator, $parts);
     }
 }
 

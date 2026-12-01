@@ -2,11 +2,12 @@
 declare(strict_types=1);
 
 /**
- * View Equipment Details & QR Code Page (Tabler UI)
+ * View Equipment Details & QR Code Page (Tabler UI — Milestone 2)
  *
  * File: view_equipment.php
- * Displays full details for a single equipment item and generates its
- * scannable QR code using the QRServer API (encoding only `asset_tag`).
+ * Displays full details for an equipment record (active or archived), including
+ * department, structured location, quantities, derived availability status,
+ * printable QRServer label, and Archive / Restore controls.
  */
 
 require_once __DIR__ . '/includes/auth.php';
@@ -30,27 +31,22 @@ if ($equipmentId <= 0 && $assetTagParam === '') {
     $pageError = 'No valid equipment ID or Asset Tag was provided.';
 } else {
     try {
+        $baseSelect = 'SELECT e.id, e.asset_tag, e.name, e.category_id, e.department_id,
+                              e.location_id, e.serial_number, e.total_qty, e.available_qty,
+                              e.condition_status, e.notes, e.archived_at, e.created_at, e.updated_at,
+                              c.name AS category_name,
+                              d.code AS department_code, d.name AS department_name,
+                              l.building, l.room, l.storage_area
+                       FROM equipment_records e
+                       INNER JOIN categories c ON e.category_id = c.id
+                       INNER JOIN departments d ON e.department_id = d.id
+                       INNER JOIN locations l ON e.location_id = l.id';
+
         if ($equipmentId > 0) {
-            $stmt = $pdo->prepare(
-                'SELECT e.id, e.asset_tag, e.name, e.category_id, e.serial_number,
-                        e.location, e.condition_status, e.notes, e.created_at, e.updated_at,
-                        c.name AS category_name
-                 FROM equipment_records e
-                 INNER JOIN categories c ON e.category_id = c.id
-                 WHERE e.id = :id
-                 LIMIT 1'
-            );
+            $stmt = $pdo->prepare($baseSelect . ' WHERE e.id = :id LIMIT 1');
             $stmt->execute([':id' => $equipmentId]);
         } else {
-            $stmt = $pdo->prepare(
-                'SELECT e.id, e.asset_tag, e.name, e.category_id, e.serial_number,
-                        e.location, e.condition_status, e.notes, e.created_at, e.updated_at,
-                        c.name AS category_name
-                 FROM equipment_records e
-                 INNER JOIN categories c ON e.category_id = c.id
-                 WHERE e.asset_tag = :asset_tag
-                 LIMIT 1'
-            );
+            $stmt = $pdo->prepare($baseSelect . ' WHERE e.asset_tag = :asset_tag LIMIT 1');
             $stmt->execute([':asset_tag' => $assetTagParam]);
         }
 
@@ -59,7 +55,7 @@ if ($equipmentId <= 0 && $assetTagParam === '') {
             $equipment = $row;
         } else {
             http_response_code(404);
-            $pageError = 'Equipment record not found. It may have been deleted.';
+            $pageError = 'Equipment record not found.';
         }
     } catch (PDOException $e) {
         error_log('View equipment query error: ' . $e->getMessage());
@@ -67,9 +63,22 @@ if ($equipmentId <= 0 && $assetTagParam === '') {
     }
 }
 
-// Build QRServer API URL encoding ONLY the non-sensitive asset_tag
+$isArchived = $equipment !== null && $equipment['archived_at'] !== null;
+$derivedAvailability = '';
+$structuredLocLabel = '';
 $qrCodeUrl = '';
+
 if ($equipment !== null) {
+    $derivedAvailability = deriveAvailabilityStatus(
+        (string) $equipment['condition_status'],
+        (int) $equipment['total_qty'],
+        (int) $equipment['available_qty']
+    );
+    $structuredLocLabel = formatStructuredLocation(
+        (string) $equipment['building'],
+        (string) $equipment['room'],
+        (string) $equipment['storage_area']
+    );
     $qrData = rawurlencode((string) $equipment['asset_tag']);
     $qrCodeUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' . $qrData;
 }
@@ -91,24 +100,36 @@ require_once __DIR__ . '/includes/sidebar.php';
             </div>
             <div class="col-auto ms-auto d-print-none">
                 <div class="btn-list">
-                    <a href="equipment.php" class="btn">
+                    <a href="<?= $isArchived ? 'archived_equipment.php' : 'equipment.php' ?>" class="btn">
                         <i class="ti ti-arrow-left icon me-1" aria-hidden="true"></i>
-                        Back to List
+                        <?= $isArchived ? 'Back to Archived' : 'Back to List' ?>
                     </a>
                     <?php if ($equipment !== null): ?>
                         <a href="edit_equipment.php?id=<?= (int) $equipment['id'] ?>" class="btn btn-primary">
                             <i class="ti ti-edit icon me-1" aria-hidden="true"></i>
                             Edit
                         </a>
-                        <a href="delete_equipment.php?id=<?= (int) $equipment['id'] ?>"
-                           class="btn btn-outline-danger"
-                           data-delete-equipment
-                           data-equipment-id="<?= (int) $equipment['id'] ?>"
-                           data-equipment-tag="<?= e((string) $equipment['asset_tag']) ?>"
-                           data-equipment-name="<?= e((string) $equipment['name']) ?>">
-                            <i class="ti ti-trash icon me-1" aria-hidden="true"></i>
-                            Delete
-                        </a>
+                        <?php if ($isArchived): ?>
+                            <form method="POST" action="archived_equipment.php" class="d-inline m-0">
+                                <?= csrfField() ?>
+                                <input type="hidden" name="action" value="restore">
+                                <input type="hidden" name="id" value="<?= (int) $equipment['id'] ?>">
+                                <button type="submit" class="btn btn-success" data-loading-text="Restoring...">
+                                    <i class="ti ti-archive-off icon me-1" aria-hidden="true"></i>
+                                    Restore Equipment
+                                </button>
+                            </form>
+                        <?php else: ?>
+                            <a href="delete_equipment.php?id=<?= (int) $equipment['id'] ?>"
+                               class="btn btn-outline-warning"
+                               data-delete-equipment
+                               data-equipment-id="<?= (int) $equipment['id'] ?>"
+                               data-equipment-tag="<?= e((string) $equipment['asset_tag']) ?>"
+                               data-equipment-name="<?= e((string) $equipment['name']) ?>">
+                                <i class="ti ti-archive icon me-1" aria-hidden="true"></i>
+                                Archive
+                            </a>
+                        <?php endif; ?>
                     <?php endif; ?>
                 </div>
             </div>
@@ -127,6 +148,18 @@ require_once __DIR__ . '/includes/sidebar.php';
             </div>
             <a href="equipment.php" class="btn btn-primary">Return to Equipment List</a>
         <?php elseif ($equipment !== null): ?>
+            <?php if ($isArchived): ?>
+                <div class="alert alert-warning mb-3 d-print-none no-print" role="alert">
+                    <div class="d-flex align-items-center">
+                        <i class="ti ti-archive icon alert-icon" aria-hidden="true"></i>
+                        <div>
+                            <strong>Archived Record:</strong> This item was archived on
+                            <?= e((string) $equipment['archived_at']) ?> and is excluded from active inventory lists.
+                        </div>
+                    </div>
+                </div>
+            <?php endif; ?>
+
             <div class="row row-cards">
                 <!-- Left Column: Equipment Information -->
                 <div class="col-12 col-lg-8 d-print-none no-print">
@@ -136,7 +169,14 @@ require_once __DIR__ . '/includes/sidebar.php';
                                 <i class="ti ti-info-circle icon me-2 text-primary" aria-hidden="true"></i>
                                 Record #<?= (int) $equipment['id'] ?>
                             </h3>
-                            <div class="card-actions">
+                            <div class="card-actions d-flex align-items-center gap-2">
+                                <?php if ($isArchived): ?>
+                                    <span class="badge bg-secondary-lt">Archived</span>
+                                <?php else: ?>
+                                    <span class="badge <?= e(getAvailabilityBadgeClass($derivedAvailability)) ?>">
+                                        <?= e($derivedAvailability) ?>
+                                    </span>
+                                <?php endif; ?>
                                 <span class="badge <?= e(getConditionBadgeClass((string) $equipment['condition_status'])) ?>">
                                     <?= e((string) $equipment['condition_status']) ?>
                                 </span>
@@ -157,8 +197,35 @@ require_once __DIR__ . '/includes/sidebar.php';
                                 </div>
 
                                 <div class="datagrid-item">
+                                    <div class="datagrid-title">Department</div>
+                                    <div class="datagrid-content">
+                                        <span class="badge bg-azure-lt me-1"><?= e((string) $equipment['department_code']) ?></span>
+                                        <?= e((string) $equipment['department_name']) ?>
+                                    </div>
+                                </div>
+
+                                <div class="datagrid-item">
                                     <div class="datagrid-title">Category</div>
                                     <div class="datagrid-content"><?= e((string) $equipment['category_name']) ?></div>
+                                </div>
+
+                                <div class="datagrid-item">
+                                    <div class="datagrid-title">Building</div>
+                                    <div class="datagrid-content"><?= e((string) $equipment['building']) ?></div>
+                                </div>
+
+                                <div class="datagrid-item">
+                                    <div class="datagrid-title">Room / Laboratory</div>
+                                    <div class="datagrid-content"><?= e((string) $equipment['room']) ?></div>
+                                </div>
+
+                                <div class="datagrid-item">
+                                    <div class="datagrid-title">Cabinet / Storage</div>
+                                    <div class="datagrid-content">
+                                        <?= (string) $equipment['storage_area'] !== ''
+                                            ? e((string) $equipment['storage_area'])
+                                            : '<span class="text-secondary fst-italic">Room-level</span>' ?>
+                                    </div>
                                 </div>
 
                                 <div class="datagrid-item">
@@ -171,8 +238,20 @@ require_once __DIR__ . '/includes/sidebar.php';
                                 </div>
 
                                 <div class="datagrid-item">
-                                    <div class="datagrid-title">Location</div>
-                                    <div class="datagrid-content"><?= e((string) $equipment['location']) ?></div>
+                                    <div class="datagrid-title">Quantity (Avail / Total)</div>
+                                    <div class="datagrid-content">
+                                        <span class="fw-bold"><?= (int) $equipment['available_qty'] ?></span>
+                                        <span class="text-secondary">of <?= (int) $equipment['total_qty'] ?> unit<?= (int) $equipment['total_qty'] === 1 ? '' : 's' ?></span>
+                                    </div>
+                                </div>
+
+                                <div class="datagrid-item">
+                                    <div class="datagrid-title">Availability Status</div>
+                                    <div class="datagrid-content">
+                                        <span class="badge <?= e(getAvailabilityBadgeClass($derivedAvailability)) ?>">
+                                            <?= e($derivedAvailability) ?>
+                                        </span>
+                                    </div>
                                 </div>
 
                                 <div class="datagrid-item">
@@ -182,11 +261,6 @@ require_once __DIR__ . '/includes/sidebar.php';
                                             <?= e((string) $equipment['condition_status']) ?>
                                         </span>
                                     </div>
-                                </div>
-
-                                <div class="datagrid-item">
-                                    <div class="datagrid-title">Created At</div>
-                                    <div class="datagrid-content text-secondary"><?= e((string) $equipment['created_at']) ?></div>
                                 </div>
 
                                 <div class="datagrid-item">
@@ -235,7 +309,7 @@ require_once __DIR__ . '/includes/sidebar.php';
 
                                 <div class="qr-asset-tag mt-2"><?= e((string) $equipment['asset_tag']) ?></div>
                                 <div class="fw-semibold mt-1"><?= e((string) $equipment['name']) ?></div>
-                                <div class="text-secondary small"><?= e((string) $equipment['location']) ?></div>
+                                <div class="text-secondary small"><?= e($structuredLocLabel) ?></div>
                             </div>
 
                             <div class="mt-4 d-grid gap-2 d-print-none no-print">
@@ -259,21 +333,20 @@ require_once __DIR__ . '/includes/sidebar.php';
     </div>
 </div>
 
-<?php if ($equipment !== null): ?>
-    <!-- Tabler Delete Equipment Confirmation Modal -->
+<?php if ($equipment !== null && !$isArchived): ?>
+    <!-- Tabler Archive Equipment Confirmation Modal -->
     <div class="modal modal-blur fade" id="deleteEquipmentModal" tabindex="-1" role="dialog" aria-hidden="true">
         <div class="modal-dialog modal-sm modal-dialog-centered" role="document">
             <div class="modal-content">
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                <div class="modal-status bg-danger"></div>
+                <div class="modal-status bg-warning"></div>
                 <div class="modal-body text-center py-4">
-                    <i class="ti ti-alert-triangle icon mb-2 text-danger icon-lg" aria-hidden="true"></i>
-                    <h3>Delete Equipment Record?</h3>
+                    <i class="ti ti-archive icon mb-2 text-warning icon-lg" aria-hidden="true"></i>
+                    <h3>Archive Equipment Record?</h3>
                     <div class="text-secondary">
-                        You are about to permanently delete
-                        <strong id="modalDeleteEquipmentName"><?= e((string) $equipment['name']) ?></strong>
-                        (<span id="modalDeleteEquipmentTag" class="font-monospace"><?= e((string) $equipment['asset_tag']) ?></span>).
-                        This action cannot be undone.
+                        Archive <strong id="modalDeleteEquipmentName"><?= e((string) $equipment['name']) ?></strong>
+                        (<span id="modalDeleteEquipmentTag" class="font-monospace"><?= e((string) $equipment['asset_tag']) ?></span>)?
+                        It will be hidden from active inventory while preserving its history and can be restored anytime.
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -289,8 +362,8 @@ require_once __DIR__ . '/includes/sidebar.php';
                                       class="m-0">
                                     <?= csrfField() ?>
                                     <input type="hidden" name="id" id="modalDeleteEquipmentId" value="<?= (int) $equipment['id'] ?>">
-                                    <button type="submit" class="btn btn-danger w-100" data-loading-text="Deleting...">
-                                        Confirm Delete
+                                    <button type="submit" class="btn btn-warning w-100" data-loading-text="Archiving...">
+                                        Archive Record
                                     </button>
                                 </form>
                             </div>

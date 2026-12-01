@@ -2,11 +2,12 @@
 declare(strict_types=1);
 
 /**
- * Delete Equipment Confirmation & Handler (Tabler UI)
+ * Archive Equipment Confirmation & Handler (Tabler UI — Milestone 2)
  *
  * File: delete_equipment.php
- * Displays a confirmation page on GET and safely deletes the equipment record
- * only on a valid CSRF-protected POST request using a PDO prepared statement.
+ * Replaces permanent deletion with non-destructive soft-archiving
+ * (`archived_at = CURRENT_TIMESTAMP`) on CSRF-protected POST requests,
+ * preserving historical equipment data while removing the item from active lists.
  */
 
 require_once __DIR__ . '/includes/auth.php';
@@ -18,7 +19,6 @@ require_once __DIR__ . '/config/database.php';
 
 $isPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
 
-// Read and validate positive integer equipment ID
 $rawId = $isPost
     ? ($_POST['id'] ?? $_GET['id'] ?? '')
     : ($_GET['id'] ?? '');
@@ -29,7 +29,7 @@ $equipmentId = is_string($rawId) && ctype_digit(trim($rawId))
 
 $equipment = null;
 $pageError = '';
-$deleteError = '';
+$archiveError = '';
 
 if ($equipmentId <= 0) {
     http_response_code(400);
@@ -37,10 +37,15 @@ if ($equipmentId <= 0) {
 } else {
     try {
         $stmt = $pdo->prepare(
-            'SELECT e.id, e.asset_tag, e.name, e.location, e.condition_status,
-                    c.name AS category_name
+            'SELECT e.id, e.asset_tag, e.name, e.total_qty, e.available_qty,
+                    e.condition_status, e.archived_at,
+                    c.name AS category_name,
+                    d.code AS department_code, d.name AS department_name,
+                    l.building, l.room, l.storage_area
              FROM equipment_records e
              INNER JOIN categories c ON e.category_id = c.id
+             INNER JOIN departments d ON e.department_id = d.id
+             INNER JOIN locations l ON e.location_id = l.id
              WHERE e.id = :id
              LIMIT 1'
         );
@@ -51,7 +56,7 @@ if ($equipmentId <= 0) {
             $equipment = $row;
         } else {
             http_response_code(404);
-            $pageError = 'Equipment record not found. It may have already been deleted.';
+            $pageError = 'Equipment record not found.';
         }
     } catch (PDOException $e) {
         error_log('Load equipment in delete_equipment.php failed: ' . $e->getMessage());
@@ -59,38 +64,43 @@ if ($equipmentId <= 0) {
     }
 }
 
-// Perform deletion ONLY on POST with a valid CSRF token
+// Perform soft-archiving ONLY on POST with a valid CSRF token
 if ($isPost) {
     requireValidCsrfToken();
 
     if ($equipment !== null && $pageError === '') {
-        try {
-            $deleteStmt = $pdo->prepare(
-                'DELETE FROM equipment_records WHERE id = :id LIMIT 1'
-            );
-            $deleteStmt->execute([':id' => $equipmentId]);
+        if ($equipment['archived_at'] !== null) {
+            $_SESSION['flash_success'] = 'Equipment "' . (string) $equipment['name'] . '" (' . (string) $equipment['asset_tag'] . ') is already archived.';
+            header('Location: archived_equipment.php');
+            exit;
+        }
 
-            if ($deleteStmt->rowCount() > 0) {
-                $_SESSION['flash_success'] = 'Equipment "' . (string) $equipment['name'] . '" (' . (string) $equipment['asset_tag'] . ') was deleted successfully.';
+        try {
+            $archiveStmt = $pdo->prepare(
+                'UPDATE equipment_records
+                 SET archived_at = CURRENT_TIMESTAMP
+                 WHERE id = :id AND archived_at IS NULL
+                 LIMIT 1'
+            );
+            $archiveStmt->execute([':id' => $equipmentId]);
+
+            if ($archiveStmt->rowCount() > 0) {
+                $_SESSION['flash_success'] = 'Equipment "' . (string) $equipment['name'] . '" (' . (string) $equipment['asset_tag'] . ') was archived and hidden from active inventory.';
                 header('Location: equipment.php');
                 exit;
             }
 
-            $deleteError = 'The equipment record could not be deleted because it no longer exists.';
+            $archiveError = 'The equipment record could not be archived because its status changed.';
         } catch (PDOException $e) {
-            error_log('Delete equipment error: ' . $e->getMessage());
-            if ($e->getCode() === '23000') {
-                $deleteError = 'This equipment record cannot be deleted because other records depend on it.';
-            } else {
-                $deleteError = 'Unable to delete the equipment record right now. Please try again.';
-            }
+            error_log('Archive equipment error: ' . $e->getMessage());
+            $archiveError = 'Unable to archive the equipment record right now. Please try again.';
         }
     }
 }
 
 $pageTitle = $equipment !== null
-    ? 'Delete: ' . (string) $equipment['asset_tag']
-    : 'Delete Equipment';
+    ? 'Archive: ' . (string) $equipment['asset_tag']
+    : 'Archive Equipment';
 
 require_once __DIR__ . '/includes/header.php';
 require_once __DIR__ . '/includes/sidebar.php';
@@ -101,7 +111,7 @@ require_once __DIR__ . '/includes/sidebar.php';
         <div class="row g-2 align-items-center">
             <div class="col">
                 <div class="page-pretitle">Inventory Management</div>
-                <h2 class="page-title text-danger">Delete Equipment</h2>
+                <h2 class="page-title">Archive Equipment</h2>
             </div>
             <div class="col-auto ms-auto d-print-none">
                 <div class="btn-list">
@@ -132,11 +142,11 @@ require_once __DIR__ . '/includes/sidebar.php';
             </div>
             <a href="equipment.php" class="btn btn-primary">Return to Equipment List</a>
         <?php elseif ($equipment !== null): ?>
-            <?php if ($deleteError !== ''): ?>
+            <?php if ($archiveError !== ''): ?>
                 <div class="alert alert-danger mb-3" role="alert">
                     <div class="d-flex align-items-center">
                         <i class="ti ti-alert-triangle icon alert-icon" aria-hidden="true"></i>
-                        <div><?= e($deleteError) ?></div>
+                        <div><?= e($archiveError) ?></div>
                     </div>
                 </div>
             <?php endif; ?>
@@ -144,19 +154,21 @@ require_once __DIR__ . '/includes/sidebar.php';
             <div class="row row-cards">
                 <div class="col-12 col-lg-8 col-xl-7">
                     <div class="card">
-                        <div class="card-status-top bg-danger"></div>
+                        <div class="card-status-top bg-warning"></div>
                         <div class="card-header">
-                            <h3 class="card-title text-danger">
-                                <i class="ti ti-alert-octagon icon me-2 text-danger" aria-hidden="true"></i>
-                                Confirm Permanent Deletion
+                            <h3 class="card-title">
+                                <i class="ti ti-archive icon me-2 text-warning" aria-hidden="true"></i>
+                                Confirm Equipment Archiving
                             </h3>
                         </div>
                         <div class="card-body">
-                            <div class="alert alert-warning mb-4" role="alert">
+                            <div class="alert alert-info mb-4" role="alert">
                                 <div class="d-flex align-items-center">
-                                    <i class="ti ti-alert-triangle icon alert-icon" aria-hidden="true"></i>
+                                    <i class="ti ti-info-circle icon alert-icon" aria-hidden="true"></i>
                                     <div>
-                                        <strong>Warning:</strong> Deleting this equipment record is permanent and cannot be undone.
+                                        Archiving removes this item from active inventory lists and stock counts while
+                                        <strong>preserving its complete historical record</strong>. You can restore it anytime from
+                                        <a href="archived_equipment.php" class="alert-link">Archived Equipment</a>.
                                     </div>
                                 </div>
                             </div>
@@ -175,21 +187,33 @@ require_once __DIR__ . '/includes/sidebar.php';
                                 </div>
 
                                 <div class="datagrid-item">
+                                    <div class="datagrid-title">Department</div>
+                                    <div class="datagrid-content">
+                                        <span class="badge bg-azure-lt me-1"><?= e((string) $equipment['department_code']) ?></span>
+                                        <?= e((string) $equipment['department_name']) ?>
+                                    </div>
+                                </div>
+
+                                <div class="datagrid-item">
                                     <div class="datagrid-title">Category</div>
                                     <div class="datagrid-content"><?= e((string) $equipment['category_name']) ?></div>
                                 </div>
 
                                 <div class="datagrid-item">
                                     <div class="datagrid-title">Location</div>
-                                    <div class="datagrid-content"><?= e((string) $equipment['location']) ?></div>
+                                    <div class="datagrid-content">
+                                        <?= e(formatStructuredLocation(
+                                            (string) $equipment['building'],
+                                            (string) $equipment['room'],
+                                            (string) $equipment['storage_area']
+                                        )) ?>
+                                    </div>
                                 </div>
 
                                 <div class="datagrid-item">
-                                    <div class="datagrid-title">Condition</div>
+                                    <div class="datagrid-title">Quantity</div>
                                     <div class="datagrid-content">
-                                        <span class="badge <?= e(getConditionBadgeClass((string) $equipment['condition_status'])) ?>">
-                                            <?= e((string) $equipment['condition_status']) ?>
-                                        </span>
+                                        <?= (int) $equipment['available_qty'] ?> / <?= (int) $equipment['total_qty'] ?>
                                     </div>
                                 </div>
                             </div>
@@ -203,10 +227,10 @@ require_once __DIR__ . '/includes/sidebar.php';
 
                                 <a href="equipment.php" class="btn">Cancel</a>
                                 <button type="submit"
-                                        class="btn btn-danger"
-                                        data-loading-text="Deleting...">
-                                    <i class="ti ti-trash icon me-1" aria-hidden="true"></i>
-                                    Confirm Delete
+                                        class="btn btn-warning"
+                                        data-loading-text="Archiving...">
+                                    <i class="ti ti-archive icon me-1" aria-hidden="true"></i>
+                                    Confirm Archive
                                 </button>
                             </form>
                         </div>

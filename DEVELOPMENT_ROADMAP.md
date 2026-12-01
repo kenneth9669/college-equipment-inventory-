@@ -76,42 +76,21 @@ Refactor the entire frontend using **Tabler Core `1.0.0-beta20`** and **Tabler I
 
 ---
 
-## MILESTONE 1B — Core Inventory Enhancements *(Institutional Expansion — Optional Phase)*
+## MILESTONE 2 — Core Inventory Enhancements *(COMPLETED — 2026-12-02)*
 
 ### Objectives
-Upgrade the equipment inventory model to support structured locations, departments, equipment quantities, availability status, soft-archiving, and pagination while preserving all existing records.
+Upgrade the equipment inventory model to support departments, structured locations (`Building -> Room/Lab -> Storage`), equipment quantities (`total_qty`, `available_qty`), derived availability statuses (`Available`, `Low Stock`, `All Borrowed`, `Maintenance`), soft-archiving & restoration, and multi-criteria server-side pagination while preserving all existing records and Tabler UI.
 
-### Required Features
-- `departments` and `locations` management CRUD (`departments.php`, `locations.php`).
-- Additive SQL migration adding `department_id`, `location_id`, `quantity`, `available_quantity`, `availability_status`, and `archived_at` to `equipment_records` (backfilling existing rows cleanly).
-- Soft-archive/restore workflow replacing destructive hard deletes for records with history.
-- Server-side pagination (`LIMIT`/`OFFSET`) on `equipment.php`.
-- Client-side `pattern` validation on `asset_tag` inputs and password-confirmation validation on `profile.php`.
-
-### Dependencies
-- Milestone 0 complete + `mysqldump` backup created before migration.
-
-### Files Affected
-- New: `sql/migrations/001_core_inventory_expansion.sql`, `departments.php`, `locations.php`
-- Modified: `equipment.php`, `add_equipment.php`, `edit_equipment.php`, `view_equipment.php`, `delete_equipment.php`, `dashboard.php`, `reports.php`, `includes/sidebar.php`, `includes/header.php`
-
-### Acceptance Criteria
-- Existing 5 equipment items migrate with zero data loss (`quantity = 1`, `available_quantity = 1`, `availability_status = 'Available'`).
-- `CHECK (available_quantity <= quantity)` enforced at DB and PHP levels.
-- Pagination works cleanly alongside search, category, location, and condition filters.
-
-### Test Cases
-- TC-1.1: Run migration on backup copy and verify row counts and FK integrity.
-- TC-1.2: Attempt to set `available_quantity > quantity` -> rejected by PHP and MariaDB.
-- TC-1.3: Archive an equipment item -> hidden from active inventory, preserved in database.
-- TC-1.4: Paginate across >20 items with active category + condition filters.
-
-### Completion Requirements
-Migration tested on clean and existing DBs, all TC-1.1–1.4 pass, documentation updated.
+### Delivered Features
+- Additive idempotent migration `sql/migrations/001_milestone2_core_inventory.sql` + updated `sql/database.sql` (backup stored in `sql/backups/pre_milestone2_backup.sql`).
+- `departments.php` and `locations.php` CRUD pages with FK delete protection and transactional location-label synchronization.
+- `equipment.php`, `add_equipment.php`, `edit_equipment.php`, `view_equipment.php`, `delete_equipment.php`, and `archived_equipment.php` updated for quantities (`CHECK` constraint + PHP/JS bounds), derived availability statuses (`includes/helpers.php`), soft-archiving/restoration, and multi-filter server pagination (`15`/page).
+- `dashboard.php`, `reports.php`, `scan_qr.php`, and `categories.php` synchronized with active-only metrics, unit totals, and department/location breakdowns.
+- Verified via `tests/verify_milestone2.php` (`25/25`), `tests/verify_milestone1.php` (`32/32`), and `tests/verify_milestone0.php` (`64/64`).
 
 ---
 
-## MILESTONE 2 — Borrowing and Returns Workflow *(Institutional Expansion — Phase 2)*
+## MILESTONE 3 — Borrowing and Returns Workflow *(Next Institutional Phase)*
 
 ### Objectives
 Implement end-to-end borrowing requests, staff/admin approval/rejection, transactional equipment release, return processing (including partial and damaged returns), overdue tracking, and borrowing history.

@@ -1,9 +1,11 @@
 /**
  * College Equipment Inventory Management System
- * Shared Frontend JavaScript Helpers (Tabler UI 1.0.0-beta20)
+ * Shared Frontend JavaScript Helpers (Tabler UI — Milestone 2)
  *
  * File: assets/js/app.js
- * Loaded at the bottom of includes/footer.php after Tabler Core JS.
+ * Handles Tabler modals (archive, restore, category/department/location delete),
+ * quantity & derived availability validation, password confirmation,
+ * synchronized live table filtering, alerts, and QR label printing.
  */
 
 'use strict';
@@ -11,6 +13,7 @@
 document.addEventListener('DOMContentLoaded', () => {
     initTablerDeleteModals();
     initDeleteConfirmations();
+    initQuantityAndAvailabilityValidation();
     initPasswordConfirmation();
     initFormValidation();
     initEquipmentFilter();
@@ -20,10 +23,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
 /**
  * 1. Reusable Button Loading Indicator
- * Adds a spinner and prevents accidental double-clicks.
- *
- * @param {HTMLButtonElement|null} button
- * @param {string} loadingText
  */
 function setButtonLoading(button, loadingText = 'Please wait...') {
     if (!button) {
@@ -38,23 +37,20 @@ function setButtonLoading(button, loadingText = 'Please wait...') {
         `<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>` +
         `${loadingText}`;
 
-    // Disable on the next event loop tick so any submit button name/value still sends in POST
     window.setTimeout(() => {
         button.disabled = true;
     }, 0);
 }
 
 /**
- * 2. Tabler Danger Confirmation Modals (Equipment & Category Deletion)
- * Progressively enhances delete triggers with Tabler's modal-sm danger dialog
- * while keeping standard server-side CSRF-protected POST endpoints intact.
+ * 2. Tabler Confirmation Modals (Archive, Restore, Category/Department/Location Delete)
  */
 function initTablerDeleteModals() {
     if (typeof bootstrap === 'undefined' || !bootstrap.Modal) {
         return;
     }
 
-    // A. Equipment Delete Modal (#deleteEquipmentModal)
+    // A. Equipment Archive Modal (#deleteEquipmentModal)
     const equipmentModalEl = document.getElementById('deleteEquipmentModal');
     if (equipmentModalEl) {
         const eqModal = bootstrap.Modal.getOrCreateInstance(equipmentModalEl);
@@ -74,12 +70,8 @@ function initTablerDeleteModals() {
                 }
 
                 event.preventDefault();
-                if (eqNameEl) {
-                    eqNameEl.textContent = eqName;
-                }
-                if (eqTagEl) {
-                    eqTagEl.textContent = eqTag;
-                }
+                if (eqNameEl) eqNameEl.textContent = eqName;
+                if (eqTagEl) eqTagEl.textContent = eqTag;
                 eqIdInput.value = eqId;
                 eqForm.setAttribute('action', `delete_equipment.php?id=${encodeURIComponent(eqId)}`);
                 eqModal.show();
@@ -87,7 +79,34 @@ function initTablerDeleteModals() {
         });
     }
 
-    // B. Category Delete Modal (#deleteCategoryModal)
+    // B. Equipment Restore Modal (#restoreEquipmentModal)
+    const restoreModalEl = document.getElementById('restoreEquipmentModal');
+    if (restoreModalEl) {
+        const resModal = bootstrap.Modal.getOrCreateInstance(restoreModalEl);
+        const resNameEl = document.getElementById('modalRestoreEquipmentName');
+        const resTagEl = document.getElementById('modalRestoreEquipmentTag');
+        const resIdInput = document.getElementById('modalRestoreEquipmentId');
+
+        document.querySelectorAll('form[data-restore-equipment]').forEach((form) => {
+            form.addEventListener('submit', (event) => {
+                const eqId = form.getAttribute('data-equipment-id') || '';
+                const eqTag = form.getAttribute('data-equipment-tag') || '';
+                const eqName = form.getAttribute('data-equipment-name') || 'this item';
+
+                if (!eqId || !resIdInput) {
+                    return;
+                }
+
+                event.preventDefault();
+                if (resNameEl) resNameEl.textContent = eqName;
+                if (resTagEl) resTagEl.textContent = eqTag;
+                resIdInput.value = eqId;
+                resModal.show();
+            });
+        });
+    }
+
+    // C. Category Delete Modal (#deleteCategoryModal)
     const categoryModalEl = document.getElementById('deleteCategoryModal');
     if (categoryModalEl) {
         const catModal = bootstrap.Modal.getOrCreateInstance(categoryModalEl);
@@ -108,61 +127,164 @@ function initTablerDeleteModals() {
                 catIdInput.value = catId;
 
                 if (catMsgEl) {
-                    catMsgEl.textContent = '';
-                    catMsgEl.appendChild(document.createTextNode('Are you sure you want to delete '));
-                    const strong = document.createElement('strong');
-                    strong.textContent = catName;
-                    catMsgEl.appendChild(strong);
-                    catMsgEl.appendChild(document.createTextNode('?'));
-
-                    if (catCount > 0) {
-                        const note = document.createElement('div');
-                        note.className = 'text-danger small mt-2';
-                        note.textContent = `Note: ${catCount} equipment record(s) are currently assigned to this category and must be reassigned before deletion will succeed.`;
-                        catMsgEl.appendChild(note);
-                    }
+                    populateEntityDeleteMessage(catMsgEl, catName, catCount);
                 }
 
                 catModal.show();
             });
         });
     }
+
+    // D. Generic Entity Delete Modals (Departments & Locations)
+    document.querySelectorAll('form[data-delete-entity]').forEach((form) => {
+        form.addEventListener('submit', (event) => {
+            const modalSelector = form.getAttribute('data-modal-target') || '';
+            const entityId = form.getAttribute('data-entity-id') || '';
+            const entityName = form.getAttribute('data-entity-name') || 'this record';
+            const entityCount = parseInt(form.getAttribute('data-entity-count') || '0', 10);
+
+            if (!modalSelector || !entityId) {
+                return;
+            }
+
+            const modalEl = document.querySelector(modalSelector);
+            if (!modalEl) {
+                return;
+            }
+
+            const idInput = modalEl.querySelector('[data-modal-entity-id]');
+            const msgEl = modalEl.querySelector('[data-modal-entity-message]');
+            if (!idInput) {
+                return;
+            }
+
+            event.preventDefault();
+            idInput.value = entityId;
+            if (msgEl) {
+                populateEntityDeleteMessage(msgEl, entityName, entityCount);
+            }
+
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        });
+    });
+}
+
+function populateEntityDeleteMessage(containerEl, entityName, assignedCount) {
+    containerEl.textContent = '';
+    containerEl.appendChild(document.createTextNode('Are you sure you want to delete '));
+    const strong = document.createElement('strong');
+    strong.textContent = entityName;
+    containerEl.appendChild(strong);
+    containerEl.appendChild(document.createTextNode('?'));
+
+    if (assignedCount > 0) {
+        const note = document.createElement('div');
+        note.className = 'text-danger small mt-2';
+        note.textContent = `Note: ${assignedCount} equipment record(s) (active or archived) reference this entry and must be reassigned first.`;
+        containerEl.appendChild(note);
+    }
 }
 
 /**
  * 3. Fallback Delete Confirmation Dialog
- * Intercepts forms or links with a [data-confirm] attribute.
  */
 function initDeleteConfirmations() {
-    const confirmForms = document.querySelectorAll('form[data-confirm]');
-    confirmForms.forEach((form) => {
+    document.querySelectorAll('form[data-confirm]').forEach((form) => {
         form.addEventListener('submit', (event) => {
-            const message = form.getAttribute('data-confirm') || 'Are you sure you want to delete this record?';
+            const message = form.getAttribute('data-confirm') || 'Are you sure you want to continue?';
             if (!window.confirm(message)) {
                 event.preventDefault();
                 event.stopPropagation();
             }
         });
     });
-
-    const confirmLinks = document.querySelectorAll('a[data-confirm], button[data-confirm]');
-    confirmLinks.forEach((element) => {
-        if (element.closest('form[data-confirm]')) {
-            return;
-        }
-
-        element.addEventListener('click', (event) => {
-            const message = element.getAttribute('data-confirm') || 'Are you sure you want to continue?';
-            if (!window.confirm(message)) {
-                event.preventDefault();
-            }
-        });
-    });
 }
 
 /**
- * 4. Password Confirmation Match Validation (Administrator Profile)
- * Ensures #confirmPassword matches #newPassword before form submission.
+ * 4. Equipment Quantity Bounds & Live Derived Availability Preview
+ * Validates 0 <= available_qty <= total_qty and total_qty >= 1, and updates
+ * the read-only #derivedAvailabilityBadge using the exact server formula.
+ */
+function initQuantityAndAvailabilityValidation() {
+    const totalInput = document.getElementById('total_qty');
+    const availInput = document.getElementById('available_qty');
+    const condSelect = document.getElementById('condition_status');
+    const feedbackEl = document.getElementById('availableQtyFeedback');
+    const previewBadge = document.getElementById('derivedAvailabilityBadge');
+
+    if (!totalInput || !availInput) {
+        return;
+    }
+
+    const computeDerivedStatus = (condition, totalQty, availQty) => {
+        if (condition === 'Needs Repair') {
+            return { label: 'Maintenance', badge: 'bg-red-lt' };
+        }
+        if (availQty <= 0) {
+            return { label: 'All Borrowed', badge: 'bg-purple-lt' };
+        }
+        if (availQty < totalQty && (availQty === 1 || availQty * 3 <= totalQty)) {
+            return { label: 'Low Stock', badge: 'bg-orange-lt' };
+        }
+        return { label: 'Available', badge: 'bg-green-lt' };
+    };
+
+    const syncQuantities = () => {
+        const totalVal = parseInt(totalInput.value, 10);
+        const availVal = parseInt(availInput.value, 10);
+
+        if (!Number.isNaN(totalVal) && totalVal >= 1) {
+            availInput.setAttribute('max', String(totalVal));
+        } else {
+            availInput.removeAttribute('max');
+        }
+
+        if (availInput.value === '') {
+            availInput.setCustomValidity('');
+            if (feedbackEl) {
+                feedbackEl.textContent = 'Please enter the Available Quantity.';
+            }
+        } else if (Number.isNaN(availVal) || availVal < 0) {
+            availInput.setCustomValidity('Available Quantity cannot be negative.');
+            if (feedbackEl) {
+                feedbackEl.textContent = 'Available Quantity cannot be negative.';
+            }
+        } else if (!Number.isNaN(totalVal) && totalVal >= 1 && availVal > totalVal) {
+            availInput.setCustomValidity(`Available Quantity cannot exceed Total Quantity (${totalVal}).`);
+            if (feedbackEl) {
+                feedbackEl.textContent = `Available Quantity cannot exceed Total Quantity (${totalVal}).`;
+            }
+        } else {
+            availInput.setCustomValidity('');
+            if (feedbackEl) {
+                feedbackEl.textContent = 'Available Quantity must be between 0 and Total Quantity.';
+            }
+        }
+
+        if (previewBadge && !Number.isNaN(totalVal) && totalVal >= 1 && !Number.isNaN(availVal) && availVal >= 0) {
+            const cond = condSelect ? condSelect.value : 'Good';
+            const derived = computeDerivedStatus(cond, totalVal, Math.min(availVal, totalVal));
+            previewBadge.className = `badge ${derived.badge}`;
+            previewBadge.textContent = derived.label;
+        }
+    };
+
+    totalInput.addEventListener('input', syncQuantities);
+    availInput.addEventListener('input', syncQuantities);
+    if (condSelect) {
+        condSelect.addEventListener('change', syncQuantities);
+    }
+
+    const form = availInput.closest('form');
+    if (form) {
+        form.addEventListener('submit', syncQuantities, true);
+    }
+
+    syncQuantities();
+}
+
+/**
+ * 5. Password Confirmation Match Validation (Administrator Profile)
  */
 function initPasswordConfirmation() {
     const newPasswordInput = document.getElementById('newPassword');
@@ -208,11 +330,18 @@ function initPasswordConfirmation() {
 }
 
 /**
- * 5. Client-Side Form Validation & Double-Submit Guard
- * Provides instant field feedback while PHP still performs full server-side validation.
+ * 6. Client-Side Form Validation & Double-Submit Guard
  */
 function initFormValidation() {
-    const forms = document.querySelectorAll('form.needs-validation, #modalDeleteEquipmentForm, #modalDeleteCategoryForm');
+    const modalForms = [
+        '#modalDeleteEquipmentForm',
+        '#modalRestoreEquipmentForm',
+        '#modalDeleteCategoryForm',
+        '#modalDeleteDepartmentForm',
+        '#modalDeleteLocationForm',
+    ].join(', ');
+
+    const forms = document.querySelectorAll(`form.needs-validation, ${modalForms}`);
 
     forms.forEach((form) => {
         form.addEventListener('submit', (event) => {
@@ -243,71 +372,71 @@ function initFormValidation() {
 }
 
 /**
- * 6. Instant Equipment Table Search & Filter (Progressive Enhancement)
- * Synchronizes server-side GET filters & pagination with client-side row filtering
- * and reloads from the server whenever a filter widens beyond the loaded dataset.
+ * 7. Instant Equipment Table Search & Multi-Filter (Progressive Enhancement)
+ * Synchronizes search, department, location, category, availability, condition,
+ * and pagination between client-side filtering and server-side reloads.
  */
 function initEquipmentFilter() {
     const filterForm = document.getElementById('equipmentFilterForm');
+    if (!filterForm) {
+        return;
+    }
+
     const searchInput = document.getElementById('equipmentSearch');
+    const departmentSelect = document.getElementById('departmentFilter');
+    const locationSelect = document.getElementById('locationFilter');
     const categorySelect = document.getElementById('categoryFilter');
-    const conditionSelect = document.getElementById('conditionFilter');
+    const availabilitySelect = document.getElementById('availabilityFilter');
+    const conditionEl = document.getElementById('conditionFilter');
     const tableBody = document.getElementById('equipmentTableBody');
     const recordCountBadge = document.getElementById('equipmentRecordCount');
     const paginationSummary = document.getElementById('equipmentPaginationSummary');
 
-    if (!searchInput && !categorySelect && !conditionSelect) {
-        return;
-    }
-
-    const serverSearch = filterForm
-        ? (filterForm.getAttribute('data-server-search') || '').trim().toLowerCase()
-        : '';
-    const serverCategory = filterForm
-        ? (filterForm.getAttribute('data-server-category') || '').trim()
-        : '';
-    const serverCondition = filterForm
-        ? (filterForm.getAttribute('data-server-condition') || '').trim().toLowerCase()
-        : '';
-    const serverPaginated = filterForm
-        ? filterForm.getAttribute('data-server-paginated') === 'true'
-        : false;
+    const serverSearch = (filterForm.getAttribute('data-server-search') || '').trim().toLowerCase();
+    const serverDepartment = (filterForm.getAttribute('data-server-department') || '').trim();
+    const serverLocation = (filterForm.getAttribute('data-server-location') || '').trim();
+    const serverCategory = (filterForm.getAttribute('data-server-category') || '').trim();
+    const serverAvailability = (filterForm.getAttribute('data-server-availability') || '').trim().toLowerCase();
+    const serverCondition = (filterForm.getAttribute('data-server-condition') || '').trim().toLowerCase();
+    const serverPaginated = filterForm.getAttribute('data-server-paginated') === 'true';
 
     const hasAnyServerFilter =
-        serverSearch !== '' || serverCategory !== '' || serverCondition !== '';
+        serverSearch !== '' ||
+        serverDepartment !== '' ||
+        serverLocation !== '' ||
+        serverCategory !== '' ||
+        serverAvailability !== '' ||
+        serverCondition !== '';
 
     let searchReloadTimer = null;
 
     const requiresServerReload = () => {
-        if (!filterForm) {
-            return false;
-        }
-
         if (serverPaginated) {
             return true;
         }
 
         const keyword = searchInput ? searchInput.value.trim().toLowerCase() : '';
-        const selectedCategory = categorySelect ? categorySelect.value.trim() : '';
-        const selectedCondition = conditionSelect ? conditionSelect.value.trim().toLowerCase() : '';
+        const selectedDept = departmentSelect ? departmentSelect.value.trim() : '';
+        const selectedLoc = locationSelect ? locationSelect.value.trim() : '';
+        const selectedCat = categorySelect ? categorySelect.value.trim() : '';
+        const selectedAvail = availabilitySelect ? availabilitySelect.value.trim().toLowerCase() : '';
+        const selectedCond = conditionEl ? conditionEl.value.trim().toLowerCase() : '';
 
-        if (serverCategory !== '' && selectedCategory !== serverCategory) {
-            return true;
-        }
-
-        if (serverCondition !== '' && selectedCondition !== serverCondition) {
-            return true;
-        }
-
-        if (serverSearch !== '' && (keyword === '' || !keyword.includes(serverSearch))) {
-            return true;
-        }
+        if (serverDepartment !== '' && selectedDept !== serverDepartment) return true;
+        if (serverLocation !== '' && selectedLoc !== serverLocation) return true;
+        if (serverCategory !== '' && selectedCat !== serverCategory) return true;
+        if (serverAvailability !== '' && selectedAvail !== serverAvailability) return true;
+        if (serverCondition !== '' && selectedCond !== serverCondition) return true;
+        if (serverSearch !== '' && (keyword === '' || !keyword.includes(serverSearch))) return true;
 
         if (!tableBody && hasAnyServerFilter) {
             return (
                 keyword !== serverSearch ||
-                selectedCategory !== serverCategory ||
-                selectedCondition !== serverCondition
+                selectedDept !== serverDepartment ||
+                selectedLoc !== serverLocation ||
+                selectedCat !== serverCategory ||
+                selectedAvail !== serverAvailability ||
+                selectedCond !== serverCondition
             );
         }
 
@@ -320,8 +449,11 @@ function initEquipmentFilter() {
         }
 
         const keyword = searchInput ? searchInput.value.trim().toLowerCase() : '';
-        const selectedCategory = categorySelect ? categorySelect.value.trim() : '';
-        const selectedCondition = conditionSelect ? conditionSelect.value.trim().toLowerCase() : '';
+        const selectedDept = departmentSelect ? departmentSelect.value.trim() : '';
+        const selectedLoc = locationSelect ? locationSelect.value.trim() : '';
+        const selectedCat = categorySelect ? categorySelect.value.trim() : '';
+        const selectedAvail = availabilitySelect ? availabilitySelect.value.trim().toLowerCase() : '';
+        const selectedCond = conditionEl ? conditionEl.value.trim().toLowerCase() : '';
         const emptyFilterRow = document.getElementById('emptyFilterRow');
 
         const rows = tableBody.querySelectorAll('tr[data-search]');
@@ -329,14 +461,20 @@ function initEquipmentFilter() {
 
         rows.forEach((row) => {
             const rowSearch = (row.getAttribute('data-search') || '').toLowerCase();
-            const rowCategory = (row.getAttribute('data-category') || '').trim();
-            const rowCondition = (row.getAttribute('data-condition') || '').toLowerCase();
+            const rowDept = (row.getAttribute('data-department') || '').trim();
+            const rowLoc = (row.getAttribute('data-location') || '').trim();
+            const rowCat = (row.getAttribute('data-category') || '').trim();
+            const rowAvail = (row.getAttribute('data-availability') || '').trim().toLowerCase();
+            const rowCond = (row.getAttribute('data-condition') || '').trim().toLowerCase();
 
             const matchesKeyword = keyword === '' || rowSearch.includes(keyword);
-            const matchesCategory = selectedCategory === '' || rowCategory === selectedCategory;
-            const matchesCondition = selectedCondition === '' || rowCondition === selectedCondition;
+            const matchesDept = selectedDept === '' || rowDept === selectedDept;
+            const matchesLoc = selectedLoc === '' || rowLoc === selectedLoc;
+            const matchesCat = selectedCat === '' || rowCat === selectedCat;
+            const matchesAvail = selectedAvail === '' || rowAvail === selectedAvail;
+            const matchesCond = selectedCond === '' || rowCond === selectedCond;
 
-            if (matchesKeyword && matchesCategory && matchesCondition) {
+            if (matchesKeyword && matchesDept && matchesLoc && matchesCat && matchesAvail && matchesCond) {
                 row.classList.remove('d-none');
                 visibleCount += 1;
             } else {
@@ -366,7 +504,7 @@ function initEquipmentFilter() {
                 searchReloadTimer = null;
             }
 
-            if (requiresServerReload() && filterForm) {
+            if (requiresServerReload()) {
                 searchReloadTimer = window.setTimeout(() => {
                     filterForm.submit();
                 }, 350);
@@ -377,25 +515,16 @@ function initEquipmentFilter() {
         });
     }
 
-    if (categorySelect) {
-        categorySelect.addEventListener('change', () => {
-            if (requiresServerReload() && filterForm) {
+    [departmentSelect, locationSelect, categorySelect, availabilitySelect].forEach((selectEl) => {
+        if (!selectEl) return;
+        selectEl.addEventListener('change', () => {
+            if (requiresServerReload()) {
                 filterForm.submit();
                 return;
             }
             applyFilters();
         });
-    }
-
-    if (conditionSelect) {
-        conditionSelect.addEventListener('change', () => {
-            if (requiresServerReload() && filterForm) {
-                filterForm.submit();
-                return;
-            }
-            applyFilters();
-        });
-    }
+    });
 
     if (tableBody && !serverPaginated) {
         applyFilters();
@@ -404,31 +533,25 @@ function initEquipmentFilter() {
 }
 
 /**
- * 7. Auto-Dismiss Success Alerts
- * Automatically closes dismissible success banners after 4.5 seconds.
- * Error alerts stay open until dismissed manually by the administrator.
+ * 8. Auto-Dismiss Success Alerts
  */
 function initAutoDismissAlerts() {
     if (typeof bootstrap === 'undefined' || !bootstrap.Alert) {
         return;
     }
 
-    const successAlerts = document.querySelectorAll('.alert-success.alert-dismissible');
-    successAlerts.forEach((alertEl) => {
+    document.querySelectorAll('.alert-success.alert-dismissible').forEach((alertEl) => {
         window.setTimeout(() => {
-            const bsAlert = bootstrap.Alert.getOrCreateInstance(alertEl);
-            bsAlert.close();
+            bootstrap.Alert.getOrCreateInstance(alertEl).close();
         }, 4500);
     });
 }
 
 /**
- * 8. QR Code Display & Print Helpers
- * Handles printing the QR label and showing real loading/error states for QRServer images.
+ * 9. QR Code Display & Print Helpers
  */
 function initQrCodeHelpers() {
-    const printButtons = document.querySelectorAll('[data-print-qr], #printQrBtn');
-    printButtons.forEach((btn) => {
+    document.querySelectorAll('[data-print-qr], #printQrBtn').forEach((btn) => {
         btn.addEventListener('click', () => {
             window.print();
         });
@@ -443,20 +566,14 @@ function initQrCodeHelpers() {
     }
 
     const showQrLoaded = () => {
-        if (qrLoading) {
-            qrLoading.classList.add('d-none');
-        }
+        if (qrLoading) qrLoading.classList.add('d-none');
         qrImage.classList.remove('d-none');
     };
 
     const showQrError = () => {
-        if (qrLoading) {
-            qrLoading.classList.add('d-none');
-        }
+        if (qrLoading) qrLoading.classList.add('d-none');
         qrImage.classList.add('d-none');
-        if (qrError) {
-            qrError.classList.remove('d-none');
-        }
+        if (qrError) qrError.classList.remove('d-none');
     };
 
     if (qrImage.complete) {

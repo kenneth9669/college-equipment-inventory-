@@ -7,43 +7,51 @@
 
 ## 1. Current Milestone
 
-- **Active Milestone:** **MILESTONE 1 — Tabler UI Frontend Refactoring: COMPLETED**
+- **Active Milestone:** **MILESTONE 2 — Core Inventory Enhancements: COMPLETED**
 - **Completed Milestones:**
-  - **Milestone 0:** Stabilization, Security Hardening & Live Runtime Verification
-  - **Milestone 1:** Tabler UI (`1.0.0-beta20` + Tabler Icons Webfont) Frontend Refactoring
-- **Next Recommended Milestone:** **Core Inventory Enhancements** *(Departments, structured Locations, equipment quantities/availability, soft-archiving)* **OR** **Quality Assurance & Final Hardening** *(if keeping the original single-administrator project scope)*.
+  - **Milestone 0:** Stabilization, Security Hardening & Live Runtime Verification (`128ab47`)
+  - **Milestone 1:** Tabler UI (`1.0.0-beta20` + Tabler Icons Webfont) Frontend Refactoring (`0e7a19c`)
+  - **Milestone 2:** Core Inventory Enhancements (Departments, Structured Locations, Quantities, Derived Availability, Soft Archiving, Multi-Filter Pagination)
+- **Next Recommended Milestone:** **Borrowing & Returns Workflow** *(or Multi-Role RBAC & Activity Logging if borrowing requires staff/student accounts first)*.
 
 ---
 
 ## 2. Environment & Database Status
 
 - **Web Server:** XAMPP Apache 2.4.71 running on port `80` (`http://localhost/equipment_inventory/` via NTFS junction `C:\xampp\htdocs\equipment_inventory`).
-- **Database Server:** XAMPP MariaDB 10.11.19 running on port `3306` (`college_equipment_inventory`: `1` admin, `5` categories, `5` equipment items intact).
-- **Frontend Assets:** Self-hosted local **Tabler Core `1.0.0-beta20`** (`assets/vendor/tabler/core/tabler.min.css`, `tabler.min.js`) and **Tabler Icons Webfont** (`assets/vendor/tabler/icons/tabler-icons.min.css` + `.woff2`/`.woff`/`.ttf` fonts) — zero build step, offline-resilient on localhost.
+- **Database Server:** XAMPP MariaDB 10.11.19 running on port `3306` (`college_equipment_inventory`).
+- **Database Backup & Migration:**
+  - Pre-migration backup saved at `sql/backups/pre_milestone2_backup.sql` (gitignored).
+  - Idempotent additive migration `sql/migrations/001_milestone2_core_inventory.sql` executed and re-run verified.
+  - Current baseline records intact: `1` admin, `5` categories, `5` departments, `5` structured locations, `5` active equipment records (`0` archived).
+  - DB constraints active: `fk_equipment_category`, `fk_equipment_department`, `fk_equipment_location` (`ON UPDATE CASCADE ON DELETE RESTRICT`), and `chk_equipment_quantities` (`total_qty >= 1 AND available_qty <= total_qty`).
 
 ---
 
 ## 3. Completed Features (`IMPLEMENTED AND VERIFIED` via Live HTTP + PDO Suites)
 
-- **Tabler UI Institutional App Shell (`includes/header.php`, `includes/sidebar.php`, `includes/footer.php`):**
-  - `layout-fluid` > `.page` > dark `.navbar-vertical` (`data-bs-theme="dark"`) > top `.navbar` > `<main class="page-wrapper">` > `.page-header` + `.page-body` + `.footer`.
-  - Grouped sidebar navigation (`Overview`, `Inventory Management`, `Analytics & Account`) with accurate active highlighting across all 10 authenticated routes and mobile collapse toggle.
-  - Top horizontal bar displaying administrator avatar initials (`SA`), database-backed full name (`System Administrator`), role badge (`Administrator`), profile shortcut, and CSRF-protected POST logout (plus mobile user dropdown).
-- **Refactored Tabler Pages (100% business logic, PDO, CSRF, and routes preserved):**
-  - Authentication: `login.php` (`.page-center`, `.container-tight`, `.card-md`, `.input-icon`) & POST `logout.php`
-  - Dashboard: `dashboard.php` (KPI `.card-sm` stat cards, `.table-vcenter` recent items & category summary, `.empty` states)
-  - Equipment CRUD: `equipment.php` (filter card, `.table-vcenter .table-hover`, server pagination `.pagination` + live JS filter sync, `#deleteEquipmentModal`), `add_equipment.php`, `view_equipment.php` (`.datagrid`, printable QRServer label, `#deleteEquipmentModal`), `edit_equipment.php`, `delete_equipment.php` (`.card-status-top bg-danger`, `.datagrid`)
-  - Categories: `categories.php` (split form/table layout, `.table-vcenter`, `#deleteCategoryModal` with in-use item warning)
-  - Reports: `reports.php` (`.subheader` KPI cards, Chart.js doughnut & bar charts in Tabler palette, `.progress-xs` grouped tables, Needs Repair list, print layout)
-  - QR Scanner: `scan_qr.php` (`html5-qrcode` camera card + manual lookup card + `.card-status-top bg-green` `.datagrid` result)
-  - Profile: `profile.php` (`.avatar-xl`, `.datagrid`, profile edit syncing session full name, password change with session/CSRF rotation & client-side match check)
+- **Departments Management (`departments.php`):**
+  - Full CRUD (create, search, view active/archived counts, edit, delete) with Tabler modal confirmation and FK/app protection preventing deletion of departments referenced by active or archived equipment.
+- **Structured Locations (`locations.php`):**
+  - Hierarchical `Building` -> `Room / Laboratory` -> `Cabinet / Storage Location` management, building filtering, search, transactional `equipment_records.location` label synchronization on edit, and safe delete protection.
+- **Quantity Management (`add_equipment.php`, `edit_equipment.php`, `view_equipment.php`):**
+  - `total_qty` (>= 1) and `available_qty` (`0 <= available_qty <= total_qty`) enforced client-side, server-side in PHP, and at database level via `CHECK` constraint.
+- **Derived Availability Statuses (`includes/helpers.php`, `equipment.php`, `dashboard.php`):**
+  - Deterministically computed from real data (`Needs Repair` -> `Maintenance`; `available_qty == 0` -> `All Borrowed`; `available_qty < total_qty` and `<= 1/3` or `== 1` -> `Low Stock`; otherwise `Available`).
+- **Soft Archiving & Restoration (`delete_equipment.php`, `archived_equipment.php`, `view_equipment.php`):**
+  - Replaced permanent deletion with `archived_at` soft archiving; archived records are excluded from active inventory lists, dashboard KPIs, and active reports while remaining viewable, searchable, and restorable under `archived_equipment.php`.
+- **Enhanced Multi-Filter Search & Server Pagination (`equipment.php`, `assets/js/app.js`):**
+  - Search across asset tag, name, serial number, category, department, and structured location; filter by department, location, category, derived availability, and condition; server-side pagination (`15` per page) preserving all active filters across page links.
+- **Synchronized Dashboard, Reports, QR & Categories (`dashboard.php`, `reports.php`, `scan_qr.php`, `categories.php`):**
+  - Live active-inventory KPIs and unit totals (`available_units / total_units`), department/category/location groupings, archive-aware counts, and QR lookup showing department, structured location, quantity, and archive status.
 
 ### In Progress
 - None.
 
 ### Pending (Future Milestones)
 - Interactive Chrome DevTools visual walkthrough & physical webcam QR scan test (see Blockers)
-- Optional institutional expansion modules (Departments/Locations/Quantities/Archiving, Borrowing & Returns, Multi-role RBAC/Maintenance/Audit Logs, Filtered/CSV Reports)
+- Borrowing & Returns workflow (`borrowing_requests`, `borrowing_items`, transactional stock release/return)
+- Multi-role RBAC (`admin`, `staff`, `student`), Maintenance tracking, Activity Logging
 - Login rate-limiting & remaining external script (`Chart.js`, `html5-qrcode`) SRI/local hosting
 - Presentation placeholder completion (`Create-Presentation.ps1`, `PRESENTATION_AND_DEMONSTRATION_GUIDE.md`)
 
@@ -53,12 +61,13 @@
 
 | Test Category | Tool / Suite | Status | Result |
 |---|---|---|---|
-| PHP syntax check (all 23 `.php` files) | `C:\xampp\php\php.exe -l` | **PASSED** | `23/23` passed (`0` errors) |
+| PHP syntax check (all 27 `.php` files) | `C:\xampp\php\php.exe -l` | **PASSED** | `27/27` passed (`0` errors) |
 | JavaScript syntax check | `node --check assets/js/app.js` | **PASSED** | Exit code `0` |
-| Milestone 1 Tabler UI Verification | `tests/verify_milestone1.php` | **PASSED** | **`29/29` passed, `0` failed** (local Tabler CSS/JS/fonts HTTP 200, DOM sibling order, grouped dark sidebar, active route highlighting on all 10 pages, top navbar avatar/name/role/logout, modals, pagination, datagrids, `35` internal links HTTP 200, `7` POST actions valid) |
-| Milestone 0 Security & CRUD Regression | `tests/verify_milestone0.php` | **PASSED** | **`64/64` passed, `0` failed** (`.htaccess` 403 blocks, security headers, auth redirects, SQLi block, CSRF 403, GET logout 405, reversible Equipment & Category CRUD, QR lookup, Reports, Profile/Password rotation) |
-| Automated Chrome DevTools UI inspection | `browser` subagent (`chrome_devtools` MCP) | **BLOCKED** | `DevToolsActivePort` not present in local Chrome (`chrome://inspect/#remote-debugging` not enabled). App is live at `http://localhost/equipment_inventory/`. |
-| Physical webcam QR scanning | Browser camera + `html5-qrcode` | **NOT TESTED** | Requires active browser window, user camera permission, and webcam hardware. |
+| Milestone 2 Core Inventory Suite | `tests/verify_milestone2.php` | **PASSED** | **`25/25` passed, `0` failed** (migration integrity, `CHECK` constraint, auth/CSRF on new routes, Departments CRUD & historical delete block, Structured Locations CRUD & label sync, negative/overflow qty rejection, all 4 derived availability statuses, soft archive & restore, multi-filter server pagination) |
+| Milestone 1 Tabler UI Suite | `tests/verify_milestone1.php` | **PASSED** | **`32/32` passed, `0` failed** (Tabler assets HTTP 200, sibling order, active nav on all 13 routes, modals, pagination clamping, all discovered internal GET links & POST actions valid) |
+| Milestone 0 Security & Regression Suite | `tests/verify_milestone0.php` | **PASSED** | **`64/64` passed, `0` failed** (`.htaccess` 403 blocks, security headers, auth redirects, SQLi block, CSRF 403, POST logout, reversible Equipment & Category CRUD, QR lookup, Reports, Profile/Password rotation) |
+| Automated Chrome DevTools UI inspection | `browser` subagent (`chrome_devtools` MCP) | **BLOCKED** | Chrome remote debugging (`DevToolsActivePort`) not enabled locally. App is live at `http://localhost/equipment_inventory/`. |
+| Physical webcam QR scanning | Browser camera + `html5-qrcode` | **NOT TESTED** | Pending active browser window, user camera permission, and webcam hardware. |
 
 ---
 
