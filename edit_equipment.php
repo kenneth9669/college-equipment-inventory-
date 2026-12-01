@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Edit Equipment Page
+ * Edit Equipment Page (Tabler UI)
  *
  * File: edit_equipment.php
  * Loads an existing equipment record by positive integer ID, pre-fills the form,
@@ -11,6 +11,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/helpers.php';
 requireAdminLogin();
 
 require_once __DIR__ . '/includes/csrf.php';
@@ -211,172 +212,181 @@ require_once __DIR__ . '/includes/header.php';
 require_once __DIR__ . '/includes/sidebar.php';
 ?>
 
-<div class="page-header">
-    <div>
-        <h1 class="page-title">Edit Equipment</h1>
-        <p class="text-muted small mb-0">
-            Update equipment details, location, or condition status
-        </p>
-    </div>
-    <div class="d-flex flex-wrap gap-2">
-        <?php if ($notFoundError === ''): ?>
-            <a href="view_equipment.php?id=<?= $equipmentId ?>" class="btn btn-outline-primary btn-action">
-                <i class="bi bi-eye" aria-hidden="true"></i>
-                <span>View Details</span>
-            </a>
-        <?php endif; ?>
-        <a href="equipment.php" class="btn btn-outline-secondary btn-action">
-            <i class="bi bi-arrow-left" aria-hidden="true"></i>
-            <span>Back to List</span>
-        </a>
+<div class="page-header d-print-none">
+    <div class="container-xl">
+        <div class="row g-2 align-items-center">
+            <div class="col">
+                <div class="page-pretitle">Inventory Management</div>
+                <h2 class="page-title">Edit Equipment</h2>
+            </div>
+            <div class="col-auto ms-auto d-print-none">
+                <div class="btn-list">
+                    <?php if ($notFoundError === ''): ?>
+                        <a href="view_equipment.php?id=<?= $equipmentId ?>" class="btn">
+                            <i class="ti ti-eye icon me-1" aria-hidden="true"></i>
+                            View Details
+                        </a>
+                    <?php endif; ?>
+                    <a href="equipment.php" class="btn">
+                        <i class="ti ti-arrow-left icon me-1" aria-hidden="true"></i>
+                        Back to List
+                    </a>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 
-<?php if ($notFoundError !== ''): ?>
-    <div class="alert alert-danger" role="alert">
-        <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
-        <?= e($notFoundError) ?>
-    </div>
-    <a href="equipment.php" class="btn btn-primary">Return to Equipment List</a>
-<?php else: ?>
-    <?php if (!empty($errors)): ?>
-        <div class="alert alert-danger" role="alert">
-            <div class="fw-semibold mb-1">
-                <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
-                Please fix the following errors:
+<div class="page-body">
+    <div class="container-xl">
+        <?php if ($notFoundError !== ''): ?>
+            <div class="alert alert-danger mb-3" role="alert">
+                <div class="d-flex align-items-center">
+                    <i class="ti ti-alert-triangle icon alert-icon" aria-hidden="true"></i>
+                    <div><?= e($notFoundError) ?></div>
+                </div>
             </div>
-            <ul class="mb-0 ps-3">
-                <?php foreach ($errors as $error): ?>
-                    <li><?= e($error) ?></li>
-                <?php endforeach; ?>
-            </ul>
-        </div>
-    <?php endif; ?>
-
-    <div class="card form-card">
-        <div class="card-header">
-            <i class="bi bi-pencil-square text-primary me-2" aria-hidden="true"></i>
-            Update Record #<?= $equipmentId ?>
-        </div>
-        <div class="card-body p-4">
-            <form method="POST"
-                  action="edit_equipment.php?id=<?= $equipmentId ?>"
-                  class="needs-validation"
-                  novalidate>
-                <?= csrfField() ?>
-
-                <div class="row g-3">
-                    <div class="col-12 col-md-6">
-                        <label for="asset_tag" class="form-label">
-                            Asset Tag <span class="text-danger">*</span>
-                        </label>
-                        <input type="text"
-                               class="form-control"
-                               id="asset_tag"
-                               name="asset_tag"
-                               value="<?= e($formData['asset_tag']) ?>"
-                               maxlength="50"
-                               pattern="[A-Za-z0-9\-_]+"
-                               required>
-                        <div class="form-text">Unique identifier encoded in the equipment's QR code.</div>
-                        <div class="invalid-feedback">Please enter a valid Asset Tag (letters, numbers, hyphens, and underscores only).</div>
-                    </div>
-
-                    <div class="col-12 col-md-6">
-                        <label for="name" class="form-label">
-                            Equipment Name <span class="text-danger">*</span>
-                        </label>
-                        <input type="text"
-                               class="form-control"
-                               id="name"
-                               name="name"
-                               value="<?= e($formData['name']) ?>"
-                               maxlength="150"
-                               required>
-                        <div class="invalid-feedback">Please enter the Equipment Name.</div>
-                    </div>
-
-                    <div class="col-12 col-md-6">
-                        <label for="category_id" class="form-label">
-                            Category <span class="text-danger">*</span>
-                        </label>
-                        <select class="form-select" id="category_id" name="category_id" required>
-                            <option value="">-- Select Category --</option>
-                            <?php foreach ($categories as $cat): ?>
-                                <option value="<?= (int) $cat['id'] ?>"
-                                    <?= $formData['category_id'] === (string) $cat['id'] ? 'selected' : '' ?>>
-                                    <?= e((string) $cat['name']) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                        <div class="invalid-feedback">Please choose a Category.</div>
-                    </div>
-
-                    <div class="col-12 col-md-6">
-                        <label for="serial_number" class="form-label">Serial Number</label>
-                        <input type="text"
-                               class="form-control"
-                               id="serial_number"
-                               name="serial_number"
-                               value="<?= e($formData['serial_number']) ?>"
-                               maxlength="100"
-                               placeholder="Optional manufacturer serial number">
-                    </div>
-
-                    <div class="col-12 col-md-6">
-                        <label for="location" class="form-label">
-                            Location <span class="text-danger">*</span>
-                        </label>
-                        <input type="text"
-                               class="form-control"
-                               id="location"
-                               name="location"
-                               value="<?= e($formData['location']) ?>"
-                               maxlength="120"
-                               required>
-                        <div class="invalid-feedback">Please enter the equipment Location.</div>
-                    </div>
-
-                    <div class="col-12 col-md-6">
-                        <label for="condition_status" class="form-label">
-                            Condition Status <span class="text-danger">*</span>
-                        </label>
-                        <select class="form-select" id="condition_status" name="condition_status" required>
-                            <?php foreach ($allowedConditions as $cond): ?>
-                                <option value="<?= e($cond) ?>"
-                                    <?= $formData['condition_status'] === $cond ? 'selected' : '' ?>>
-                                    <?= e($cond) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                        <div class="invalid-feedback">Please select a Condition Status.</div>
-                    </div>
-
-                    <div class="col-12">
-                        <label for="notes" class="form-label">Notes</label>
-                        <textarea class="form-control"
-                                  id="notes"
-                                  name="notes"
-                                  rows="3"
-                                  placeholder="Optional description, accessories included, or maintenance notes..."><?= e($formData['notes']) ?></textarea>
+            <a href="equipment.php" class="btn btn-primary">Return to Equipment List</a>
+        <?php else: ?>
+            <?php if (!empty($errors)): ?>
+                <div class="alert alert-danger mb-3" role="alert">
+                    <div class="d-flex">
+                        <i class="ti ti-alert-triangle icon alert-icon" aria-hidden="true"></i>
+                        <div>
+                            <h4 class="alert-title">Please fix the following errors:</h4>
+                            <ul class="mb-0 ps-3">
+                                <?php foreach ($errors as $error): ?>
+                                    <li><?= e($error) ?></li>
+                                <?php endforeach; ?>
+                            </ul>
+                        </div>
                     </div>
                 </div>
+            <?php endif; ?>
 
-                <hr class="my-4">
+            <div class="row row-cards">
+                <div class="col-12 col-lg-9 col-xl-8">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <i class="ti ti-edit icon me-2 text-primary" aria-hidden="true"></i>
+                                Update Record #<?= $equipmentId ?>
+                            </h3>
+                        </div>
 
-                <div class="d-flex flex-wrap gap-2">
-                    <button type="submit"
-                            class="btn btn-primary btn-action"
-                            data-loading-text="Updating Equipment...">
-                        <i class="bi bi-check-lg" aria-hidden="true"></i>
-                        <span>Update Equipment</span>
-                    </button>
-                    <a href="view_equipment.php?id=<?= $equipmentId ?>" class="btn btn-outline-secondary">Cancel</a>
+                        <form method="POST"
+                              action="edit_equipment.php?id=<?= $equipmentId ?>"
+                              class="needs-validation"
+                              novalidate>
+                            <div class="card-body">
+                                <?= csrfField() ?>
+
+                                <div class="row g-3">
+                                    <div class="col-12 col-md-6">
+                                        <label for="asset_tag" class="form-label required">Asset Tag</label>
+                                        <input type="text"
+                                               class="form-control"
+                                               id="asset_tag"
+                                               name="asset_tag"
+                                               value="<?= e($formData['asset_tag']) ?>"
+                                               maxlength="50"
+                                               pattern="[A-Za-z0-9\-_]+"
+                                               required>
+                                        <small class="form-hint">Unique identifier encoded in the equipment's QR code.</small>
+                                        <div class="invalid-feedback">Please enter a valid Asset Tag (letters, numbers, hyphens, and underscores only).</div>
+                                    </div>
+
+                                    <div class="col-12 col-md-6">
+                                        <label for="name" class="form-label required">Equipment Name</label>
+                                        <input type="text"
+                                               class="form-control"
+                                               id="name"
+                                               name="name"
+                                               value="<?= e($formData['name']) ?>"
+                                               maxlength="150"
+                                               required>
+                                        <div class="invalid-feedback">Please enter the Equipment Name.</div>
+                                    </div>
+
+                                    <div class="col-12 col-md-6">
+                                        <label for="category_id" class="form-label required">Category</label>
+                                        <select class="form-select" id="category_id" name="category_id" required>
+                                            <option value="">-- Select Category --</option>
+                                            <?php foreach ($categories as $cat): ?>
+                                                <option value="<?= (int) $cat['id'] ?>"
+                                                    <?= $formData['category_id'] === (string) $cat['id'] ? 'selected' : '' ?>>
+                                                    <?= e((string) $cat['name']) ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                        <div class="invalid-feedback">Please choose a Category.</div>
+                                    </div>
+
+                                    <div class="col-12 col-md-6">
+                                        <label for="serial_number" class="form-label">Serial Number</label>
+                                        <input type="text"
+                                               class="form-control"
+                                               id="serial_number"
+                                               name="serial_number"
+                                               value="<?= e($formData['serial_number']) ?>"
+                                               maxlength="100"
+                                               placeholder="Optional manufacturer serial number">
+                                    </div>
+
+                                    <div class="col-12 col-md-6">
+                                        <label for="location" class="form-label required">Location</label>
+                                        <input type="text"
+                                               class="form-control"
+                                               id="location"
+                                               name="location"
+                                               value="<?= e($formData['location']) ?>"
+                                               maxlength="120"
+                                               required>
+                                        <div class="invalid-feedback">Please enter the equipment Location.</div>
+                                    </div>
+
+                                    <div class="col-12 col-md-6">
+                                        <label for="condition_status" class="form-label required">Condition Status</label>
+                                        <select class="form-select" id="condition_status" name="condition_status" required>
+                                            <?php foreach ($allowedConditions as $cond): ?>
+                                                <option value="<?= e($cond) ?>"
+                                                    <?= $formData['condition_status'] === $cond ? 'selected' : '' ?>>
+                                                    <?= e($cond) ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                        <div class="invalid-feedback">Please select a Condition Status.</div>
+                                    </div>
+
+                                    <div class="col-12">
+                                        <label for="notes" class="form-label">Notes</label>
+                                        <textarea class="form-control"
+                                                  id="notes"
+                                                  name="notes"
+                                                  rows="3"
+                                                  placeholder="Optional description, accessories included, or maintenance notes..."><?= e($formData['notes']) ?></textarea>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="card-footer d-flex justify-content-end">
+                                <div class="btn-list">
+                                    <a href="view_equipment.php?id=<?= $equipmentId ?>" class="btn">Cancel</a>
+                                    <button type="submit"
+                                            class="btn btn-primary"
+                                            data-loading-text="Updating Equipment...">
+                                        <i class="ti ti-check icon me-1" aria-hidden="true"></i>
+                                        Update Equipment
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
                 </div>
-            </form>
-        </div>
+            </div>
+        <?php endif; ?>
     </div>
-<?php endif; ?>
+</div>
 
 <?php
 require_once __DIR__ . '/includes/footer.php';

@@ -214,9 +214,9 @@ $dashRes = httpRequest('GET', $baseUrl . '/dashboard.php', $cookies);
 $postLoginCsrf = extractCsrf($dashRes['body']);
 recordResult('Dashboard loads & rotates CSRF token on login', $dashRes['status'] === 200 && $postLoginCsrf !== '' && $postLoginCsrf !== $preLoginCsrf);
 recordResult(
-    'Desktop duplicate nav fixed (d-md-none on header nav) & .bg-light removed from <body>',
-    strpos($dashRes['body'], '<body class="d-flex flex-column min-vh-100">') !== false
-    && strpos($dashRes['body'], 'navbar-nav me-auto mb-2 mt-2 d-md-none') !== false
+    'Desktop duplicate nav fixed & Tabler layout-fluid shell active',
+    strpos($dashRes['body'], '<body class="layout-fluid">') !== false
+    && strpos($dashRes['body'], 'class="navbar navbar-vertical navbar-expand-lg d-print-none" data-bs-theme="dark"') !== false
     && strpos($dashRes['body'], '<form method="POST" action="logout.php"') !== false
 );
 

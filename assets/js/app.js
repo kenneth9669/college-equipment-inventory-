@@ -1,14 +1,15 @@
 /**
  * College Equipment Inventory Management System
- * Shared Frontend JavaScript Helpers
+ * Shared Frontend JavaScript Helpers (Tabler UI 1.0.0-beta20)
  *
  * File: assets/js/app.js
- * Loaded at the bottom of includes/footer.php after Bootstrap 5.3.3 JS Bundle.
+ * Loaded at the bottom of includes/footer.php after Tabler Core JS.
  */
 
 'use strict';
 
 document.addEventListener('DOMContentLoaded', () => {
+    initTablerDeleteModals();
     initDeleteConfirmations();
     initPasswordConfirmation();
     initFormValidation();
@@ -19,7 +20,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 /**
  * 1. Reusable Button Loading Indicator
- * Adds a Bootstrap spinner and prevents accidental double-clicks.
+ * Adds a spinner and prevents accidental double-clicks.
  *
  * @param {HTMLButtonElement|null} button
  * @param {string} loadingText
@@ -34,7 +35,7 @@ function setButtonLoading(button, loadingText = 'Please wait...') {
     }
 
     button.innerHTML =
-        `<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>` +
+        `<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>` +
         `${loadingText}`;
 
     // Disable on the next event loop tick so any submit button name/value still sends in POST
@@ -44,8 +45,93 @@ function setButtonLoading(button, loadingText = 'Please wait...') {
 }
 
 /**
- * 2. Delete Confirmation Dialog
- * Intercepts forms or links with a [data-confirm] attribute to prevent accidental deletes.
+ * 2. Tabler Danger Confirmation Modals (Equipment & Category Deletion)
+ * Progressively enhances delete triggers with Tabler's modal-sm danger dialog
+ * while keeping standard server-side CSRF-protected POST endpoints intact.
+ */
+function initTablerDeleteModals() {
+    if (typeof bootstrap === 'undefined' || !bootstrap.Modal) {
+        return;
+    }
+
+    // A. Equipment Delete Modal (#deleteEquipmentModal)
+    const equipmentModalEl = document.getElementById('deleteEquipmentModal');
+    if (equipmentModalEl) {
+        const eqModal = bootstrap.Modal.getOrCreateInstance(equipmentModalEl);
+        const eqNameEl = document.getElementById('modalDeleteEquipmentName');
+        const eqTagEl = document.getElementById('modalDeleteEquipmentTag');
+        const eqIdInput = document.getElementById('modalDeleteEquipmentId');
+        const eqForm = document.getElementById('modalDeleteEquipmentForm');
+
+        document.querySelectorAll('[data-delete-equipment]').forEach((trigger) => {
+            trigger.addEventListener('click', (event) => {
+                const eqId = trigger.getAttribute('data-equipment-id') || '';
+                const eqTag = trigger.getAttribute('data-equipment-tag') || '';
+                const eqName = trigger.getAttribute('data-equipment-name') || 'this equipment record';
+
+                if (!eqId || !eqIdInput || !eqForm) {
+                    return;
+                }
+
+                event.preventDefault();
+                if (eqNameEl) {
+                    eqNameEl.textContent = eqName;
+                }
+                if (eqTagEl) {
+                    eqTagEl.textContent = eqTag;
+                }
+                eqIdInput.value = eqId;
+                eqForm.setAttribute('action', `delete_equipment.php?id=${encodeURIComponent(eqId)}`);
+                eqModal.show();
+            });
+        });
+    }
+
+    // B. Category Delete Modal (#deleteCategoryModal)
+    const categoryModalEl = document.getElementById('deleteCategoryModal');
+    if (categoryModalEl) {
+        const catModal = bootstrap.Modal.getOrCreateInstance(categoryModalEl);
+        const catMsgEl = document.getElementById('modalDeleteCategoryMessage');
+        const catIdInput = document.getElementById('modalDeleteCategoryId');
+
+        document.querySelectorAll('form[data-delete-category]').forEach((form) => {
+            form.addEventListener('submit', (event) => {
+                const catId = form.getAttribute('data-category-id') || '';
+                const catName = form.getAttribute('data-category-name') || 'this category';
+                const catCount = parseInt(form.getAttribute('data-category-count') || '0', 10);
+
+                if (!catId || !catIdInput) {
+                    return;
+                }
+
+                event.preventDefault();
+                catIdInput.value = catId;
+
+                if (catMsgEl) {
+                    catMsgEl.textContent = '';
+                    catMsgEl.appendChild(document.createTextNode('Are you sure you want to delete '));
+                    const strong = document.createElement('strong');
+                    strong.textContent = catName;
+                    catMsgEl.appendChild(strong);
+                    catMsgEl.appendChild(document.createTextNode('?'));
+
+                    if (catCount > 0) {
+                        const note = document.createElement('div');
+                        note.className = 'text-danger small mt-2';
+                        note.textContent = `Note: ${catCount} equipment record(s) are currently assigned to this category and must be reassigned before deletion will succeed.`;
+                        catMsgEl.appendChild(note);
+                    }
+                }
+
+                catModal.show();
+            });
+        });
+    }
+}
+
+/**
+ * 3. Fallback Delete Confirmation Dialog
+ * Intercepts forms or links with a [data-confirm] attribute.
  */
 function initDeleteConfirmations() {
     const confirmForms = document.querySelectorAll('form[data-confirm]');
@@ -61,7 +147,6 @@ function initDeleteConfirmations() {
 
     const confirmLinks = document.querySelectorAll('a[data-confirm], button[data-confirm]');
     confirmLinks.forEach((element) => {
-        // Skip buttons inside a form that already handles data-confirm
         if (element.closest('form[data-confirm]')) {
             return;
         }
@@ -76,7 +161,7 @@ function initDeleteConfirmations() {
 }
 
 /**
- * 2b. Password Confirmation Match Validation (Administrator Profile)
+ * 4. Password Confirmation Match Validation (Administrator Profile)
  * Ensures #confirmPassword matches #newPassword before form submission.
  */
 function initPasswordConfirmation() {
@@ -123,11 +208,11 @@ function initPasswordConfirmation() {
 }
 
 /**
- * 3. Bootstrap 5 Client-Side Form Validation & Double-Submit Guard
+ * 5. Client-Side Form Validation & Double-Submit Guard
  * Provides instant field feedback while PHP still performs full server-side validation.
  */
 function initFormValidation() {
-    const forms = document.querySelectorAll('form.needs-validation');
+    const forms = document.querySelectorAll('form.needs-validation, #modalDeleteEquipmentForm, #modalDeleteCategoryForm');
 
     forms.forEach((form) => {
         form.addEventListener('submit', (event) => {
@@ -136,14 +221,16 @@ function initFormValidation() {
                 return;
             }
 
-            if (!form.checkValidity()) {
+            if (form.classList.contains('needs-validation') && !form.checkValidity()) {
                 event.preventDefault();
                 event.stopPropagation();
                 form.classList.add('was-validated');
                 return;
             }
 
-            form.classList.add('was-validated');
+            if (form.classList.contains('needs-validation')) {
+                form.classList.add('was-validated');
+            }
             form.dataset.submitting = 'true';
 
             const submitButton = form.querySelector('button[type="submit"]');
@@ -156,11 +243,9 @@ function initFormValidation() {
 }
 
 /**
- * 4. Instant Equipment Table Search & Filter (Progressive Enhancement)
- * Synchronizes server-side GET filters (search, category, condition) with
- * client-side row filtering, avoids unnecessary reloads when narrowing within
- * the loaded dataset, and reloads from the server when widening beyond a
- * server-filtered query so results and counts are always accurate.
+ * 6. Instant Equipment Table Search & Filter (Progressive Enhancement)
+ * Synchronizes server-side GET filters & pagination with client-side row filtering
+ * and reloads from the server whenever a filter widens beyond the loaded dataset.
  */
 function initEquipmentFilter() {
     const filterForm = document.getElementById('equipmentFilterForm');
@@ -169,6 +254,7 @@ function initEquipmentFilter() {
     const conditionSelect = document.getElementById('conditionFilter');
     const tableBody = document.getElementById('equipmentTableBody');
     const recordCountBadge = document.getElementById('equipmentRecordCount');
+    const paginationSummary = document.getElementById('equipmentPaginationSummary');
 
     if (!searchInput && !categorySelect && !conditionSelect) {
         return;
@@ -183,19 +269,22 @@ function initEquipmentFilter() {
     const serverCondition = filterForm
         ? (filterForm.getAttribute('data-server-condition') || '').trim().toLowerCase()
         : '';
+    const serverPaginated = filterForm
+        ? filterForm.getAttribute('data-server-paginated') === 'true'
+        : false;
 
     const hasAnyServerFilter =
         serverSearch !== '' || serverCategory !== '' || serverCondition !== '';
 
     let searchReloadTimer = null;
 
-    /**
-     * Returns true if the current form filter state could match records that
-     * were excluded by the initial server-side SQL WHERE clause.
-     */
     const requiresServerReload = () => {
         if (!filterForm) {
             return false;
+        }
+
+        if (serverPaginated) {
+            return true;
         }
 
         const keyword = searchInput ? searchInput.value.trim().toLowerCase() : '';
@@ -214,8 +303,6 @@ function initEquipmentFilter() {
             return true;
         }
 
-        // If the server returned 0 rows (so #equipmentTableBody wasn't rendered) due to filters,
-        // any change away from the exact server filter state requires a reload.
         if (!tableBody && hasAnyServerFilter) {
             return (
                 keyword !== serverSearch ||
@@ -228,7 +315,7 @@ function initEquipmentFilter() {
     };
 
     const applyFilters = () => {
-        if (!tableBody) {
+        if (!tableBody || serverPaginated) {
             return;
         }
 
@@ -263,6 +350,12 @@ function initEquipmentFilter() {
 
         if (recordCountBadge) {
             recordCountBadge.textContent = `${visibleCount} record${visibleCount === 1 ? '' : 's'}`;
+        }
+
+        if (paginationSummary) {
+            const from = visibleCount > 0 ? 1 : 0;
+            paginationSummary.textContent =
+                `Showing ${from} to ${visibleCount} of ${visibleCount} entr${visibleCount === 1 ? 'y' : 'ies'}`;
         }
     };
 
@@ -304,14 +397,14 @@ function initEquipmentFilter() {
         });
     }
 
-    if (tableBody) {
+    if (tableBody && !serverPaginated) {
         applyFilters();
         window.addEventListener('pageshow', applyFilters);
     }
 }
 
 /**
- * 5. Auto-Dismiss Success Alerts
+ * 7. Auto-Dismiss Success Alerts
  * Automatically closes dismissible success banners after 4.5 seconds.
  * Error alerts stay open until dismissed manually by the administrator.
  */
@@ -330,7 +423,7 @@ function initAutoDismissAlerts() {
 }
 
 /**
- * 6. QR Code Display & Print Helpers
+ * 8. QR Code Display & Print Helpers
  * Handles printing the QR label and showing real loading/error states for QRServer images.
  */
 function initQrCodeHelpers() {

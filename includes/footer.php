@@ -2,12 +2,14 @@
 declare(strict_types=1);
 
 /**
- * Shared Website Footer & JavaScript Loader
+ * Shared Website Footer & JavaScript Loader (Tabler UI 1.0.0-beta20)
  *
  * File: includes/footer.php
- * Closes the <main> and Bootstrap grid tags opened in sidebar.php and header.php,
- * displays the copyright footer, and loads Bootstrap 5.3.3 JS Bundle and app.js.
+ * Renders the Tabler transparent footer inside `.page-wrapper`, closes `<main>`
+ * and `<div class="page">`, and loads local Tabler Core JS + custom app.js.
  */
+
+require_once __DIR__ . '/helpers.php';
 
 if (PHP_SAPI !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     http_response_code(403);
@@ -15,30 +17,41 @@ if (PHP_SAPI !== 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE
 }
 
 $currentYear = date('Y');
+$hasSidebarShell = !empty($layoutHasSidebar);
 ?>
-    </main><!-- End Main Page Content Area (opened in includes/sidebar.php) -->
-  </div><!-- End .row (opened in includes/header.php) -->
-</div><!-- End .container-fluid (opened in includes/header.php) -->
-
-<footer class="bg-white border-top py-3 mt-auto">
-    <div class="container-fluid px-3 px-lg-4">
-        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 small text-muted">
-            <div>
-                <i class="bi bi-pc-display-horizontal text-primary me-1" aria-hidden="true"></i>
-                <strong class="text-dark">College Equipment Inventory Management System</strong>
+    <?php if ($hasSidebarShell): ?>
+        <footer class="footer footer-transparent d-print-none">
+            <div class="container-xl">
+                <div class="row text-center align-items-center flex-row-reverse">
+                    <div class="col-lg-auto ms-lg-auto">
+                        <ul class="list-inline list-inline-dots mb-0">
+                            <li class="list-inline-item text-secondary">
+                                Institutional Asset &amp; QR Tracking System
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="col-12 col-lg-auto mt-3 mt-lg-0">
+                        <ul class="list-inline list-inline-dots mb-0">
+                            <li class="list-inline-item">
+                                &copy; <?= e($currentYear) ?>
+                                <a href="dashboard.php" class="link-secondary">College Equipment Inventory Management System</a>.
+                                All rights reserved.
+                            </li>
+                        </ul>
+                    </div>
+                </div>
             </div>
-            <div>
-                &copy; <?= htmlspecialchars($currentYear, ENT_QUOTES, 'UTF-8') ?>
-                College Equipment Inventory Management System. All rights reserved.
-            </div>
+        </footer>
+    <?php else: ?>
+        <div class="text-center text-secondary small mt-3 d-print-none">
+            &copy; <?= e($currentYear) ?> College Equipment Inventory Management System
         </div>
-    </div>
-</footer>
+    <?php endif; ?>
+</main>
+</div><!-- End .page (opened in includes/header.php) -->
 
-<!-- Bootstrap 5.3.3 JavaScript Bundle (includes Popper for dropdowns, alerts, and mobile menu) -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
-        integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
-        crossorigin="anonymous"></script>
+<!-- Local Tabler Core 1.0.0-beta20 JS (bundles Bootstrap 5 + Popper) -->
+<script src="assets/vendor/tabler/core/tabler.min.js"></script>
 
 <!-- Custom Project JavaScript -->
 <script src="assets/js/app.js"></script>

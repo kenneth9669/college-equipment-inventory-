@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Delete Equipment Confirmation & Handler
+ * Delete Equipment Confirmation & Handler (Tabler UI)
  *
  * File: delete_equipment.php
  * Displays a confirmation page on GET and safely deletes the equipment record
@@ -10,6 +10,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/helpers.php';
 requireAdminLogin();
 
 require_once __DIR__ . '/includes/csrf.php';
@@ -95,88 +96,126 @@ require_once __DIR__ . '/includes/header.php';
 require_once __DIR__ . '/includes/sidebar.php';
 ?>
 
-<div class="page-header">
-    <div>
-        <h1 class="page-title text-danger">Delete Equipment</h1>
-        <p class="text-muted small mb-0">
-            Review the equipment details carefully before confirming deletion
-        </p>
-    </div>
-    <div class="d-flex flex-wrap gap-2">
-        <?php if ($equipment !== null): ?>
-            <a href="view_equipment.php?id=<?= (int) $equipment['id'] ?>" class="btn btn-outline-primary btn-action">
-                <i class="bi bi-eye" aria-hidden="true"></i>
-                <span>Back to Equipment Details</span>
-            </a>
-        <?php endif; ?>
-        <a href="equipment.php" class="btn btn-outline-secondary btn-action">
-            <i class="bi bi-arrow-left" aria-hidden="true"></i>
-            <span>Back to List</span>
-        </a>
+<div class="page-header d-print-none">
+    <div class="container-xl">
+        <div class="row g-2 align-items-center">
+            <div class="col">
+                <div class="page-pretitle">Inventory Management</div>
+                <h2 class="page-title text-danger">Delete Equipment</h2>
+            </div>
+            <div class="col-auto ms-auto d-print-none">
+                <div class="btn-list">
+                    <?php if ($equipment !== null): ?>
+                        <a href="view_equipment.php?id=<?= (int) $equipment['id'] ?>" class="btn">
+                            <i class="ti ti-eye icon me-1" aria-hidden="true"></i>
+                            Back to Details
+                        </a>
+                    <?php endif; ?>
+                    <a href="equipment.php" class="btn">
+                        <i class="ti ti-arrow-left icon me-1" aria-hidden="true"></i>
+                        Back to List
+                    </a>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 
-<?php if ($pageError !== ''): ?>
-    <div class="alert alert-danger" role="alert">
-        <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
-        <?= e($pageError) ?>
-    </div>
-    <a href="equipment.php" class="btn btn-primary">Return to Equipment List</a>
-<?php elseif ($equipment !== null): ?>
-    <?php if ($deleteError !== ''): ?>
-        <div class="alert alert-danger" role="alert">
-            <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
-            <?= e($deleteError) ?>
-        </div>
-    <?php endif; ?>
-
-    <div class="card form-card border-danger">
-        <div class="card-header bg-danger-subtle text-danger fw-semibold">
-            <i class="bi bi-exclamation-octagon-fill me-2" aria-hidden="true"></i>
-            Confirm Permanent Deletion
-        </div>
-        <div class="card-body p-4">
-            <div class="alert alert-warning" role="alert">
-                <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
-                <strong>Warning:</strong> Deleting this equipment record is permanent and cannot be undone.
+<div class="page-body">
+    <div class="container-xl">
+        <?php if ($pageError !== ''): ?>
+            <div class="alert alert-danger mb-3" role="alert">
+                <div class="d-flex align-items-center">
+                    <i class="ti ti-alert-triangle icon alert-icon" aria-hidden="true"></i>
+                    <div><?= e($pageError) ?></div>
+                </div>
             </div>
+            <a href="equipment.php" class="btn btn-primary">Return to Equipment List</a>
+        <?php elseif ($equipment !== null): ?>
+            <?php if ($deleteError !== ''): ?>
+                <div class="alert alert-danger mb-3" role="alert">
+                    <div class="d-flex align-items-center">
+                        <i class="ti ti-alert-triangle icon alert-icon" aria-hidden="true"></i>
+                        <div><?= e($deleteError) ?></div>
+                    </div>
+                </div>
+            <?php endif; ?>
 
-            <dl class="row mb-4 gy-2">
-                <dt class="col-sm-4 text-muted">Asset Tag</dt>
-                <dd class="col-sm-8">
-                    <span class="asset-tag-pill"><?= e((string) $equipment['asset_tag']) ?></span>
-                </dd>
+            <div class="row row-cards">
+                <div class="col-12 col-lg-8 col-xl-7">
+                    <div class="card">
+                        <div class="card-status-top bg-danger"></div>
+                        <div class="card-header">
+                            <h3 class="card-title text-danger">
+                                <i class="ti ti-alert-octagon icon me-2 text-danger" aria-hidden="true"></i>
+                                Confirm Permanent Deletion
+                            </h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="alert alert-warning mb-4" role="alert">
+                                <div class="d-flex align-items-center">
+                                    <i class="ti ti-alert-triangle icon alert-icon" aria-hidden="true"></i>
+                                    <div>
+                                        <strong>Warning:</strong> Deleting this equipment record is permanent and cannot be undone.
+                                    </div>
+                                </div>
+                            </div>
 
-                <dt class="col-sm-4 text-muted">Equipment Name</dt>
-                <dd class="col-sm-8 fw-semibold"><?= e((string) $equipment['name']) ?></dd>
+                            <div class="datagrid">
+                                <div class="datagrid-item">
+                                    <div class="datagrid-title">Asset Tag</div>
+                                    <div class="datagrid-content">
+                                        <span class="asset-tag-pill"><?= e((string) $equipment['asset_tag']) ?></span>
+                                    </div>
+                                </div>
 
-                <dt class="col-sm-4 text-muted">Category</dt>
-                <dd class="col-sm-8"><?= e((string) $equipment['category_name']) ?></dd>
+                                <div class="datagrid-item">
+                                    <div class="datagrid-title">Equipment Name</div>
+                                    <div class="datagrid-content fw-semibold"><?= e((string) $equipment['name']) ?></div>
+                                </div>
 
-                <dt class="col-sm-4 text-muted">Location</dt>
-                <dd class="col-sm-8 mb-0"><?= e((string) $equipment['location']) ?></dd>
-            </dl>
+                                <div class="datagrid-item">
+                                    <div class="datagrid-title">Category</div>
+                                    <div class="datagrid-content"><?= e((string) $equipment['category_name']) ?></div>
+                                </div>
 
-            <form method="POST"
-                  action="delete_equipment.php?id=<?= (int) $equipment['id'] ?>"
-                  class="d-flex flex-wrap gap-2">
-                <?= csrfField() ?>
-                <input type="hidden" name="id" value="<?= (int) $equipment['id'] ?>">
+                                <div class="datagrid-item">
+                                    <div class="datagrid-title">Location</div>
+                                    <div class="datagrid-content"><?= e((string) $equipment['location']) ?></div>
+                                </div>
 
-                <button type="submit"
-                        class="btn btn-danger btn-action"
-                        data-loading-text="Deleting...">
-                    <i class="bi bi-trash-fill" aria-hidden="true"></i>
-                    <span>Confirm Delete</span>
-                </button>
-                <a href="equipment.php" class="btn btn-outline-secondary">Cancel</a>
-                <a href="view_equipment.php?id=<?= (int) $equipment['id'] ?>" class="btn btn-link text-decoration-none">
-                    Back to Equipment Details
-                </a>
-            </form>
-        </div>
+                                <div class="datagrid-item">
+                                    <div class="datagrid-title">Condition</div>
+                                    <div class="datagrid-content">
+                                        <span class="badge <?= e(getConditionBadgeClass((string) $equipment['condition_status'])) ?>">
+                                            <?= e((string) $equipment['condition_status']) ?>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer d-flex justify-content-end">
+                            <form method="POST"
+                                  action="delete_equipment.php?id=<?= (int) $equipment['id'] ?>"
+                                  class="btn-list m-0">
+                                <?= csrfField() ?>
+                                <input type="hidden" name="id" value="<?= (int) $equipment['id'] ?>">
+
+                                <a href="equipment.php" class="btn">Cancel</a>
+                                <button type="submit"
+                                        class="btn btn-danger"
+                                        data-loading-text="Deleting...">
+                                    <i class="ti ti-trash icon me-1" aria-hidden="true"></i>
+                                    Confirm Delete
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        <?php endif; ?>
     </div>
-<?php endif; ?>
+</div>
 
 <?php
 require_once __DIR__ . '/includes/footer.php';

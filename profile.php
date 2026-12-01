@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Administrator Profile Management Page
+ * Administrator Profile Management Page (Tabler UI)
  *
  * File: profile.php
  * Allows the signed-in administrator to update name and email fields,
@@ -10,6 +10,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/helpers.php';
 requireAdminLogin();
 
 require_once __DIR__ . '/includes/csrf.php';
@@ -101,6 +102,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     ':id'        => $adminId,
                 ]);
 
+                $_SESSION['admin_full_name'] = $fullName;
                 $_SESSION['flash_success'] = 'Administrator profile was updated successfully.';
                 header('Location: profile.php');
                 exit;
@@ -186,197 +188,213 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     }
 }
 
+$displayTitleName = $profile['full_name'] !== '' ? $profile['full_name'] : $profile['username'];
+$profileInitials = getAdminInitials($displayTitleName);
+
 $pageTitle = 'Administrator Profile';
 require_once __DIR__ . '/includes/header.php';
 require_once __DIR__ . '/includes/sidebar.php';
 ?>
 
-<div class="page-header">
-    <div>
-        <h1 class="page-title">Administrator Profile</h1>
-        <p class="text-muted small mb-0">
-            View account details and update administrator profile information
-        </p>
+<div class="page-header d-print-none">
+    <div class="container-xl">
+        <div class="row g-2 align-items-center">
+            <div class="col">
+                <div class="page-pretitle">Account &amp; Security</div>
+                <h2 class="page-title">Administrator Profile</h2>
+            </div>
+        </div>
     </div>
 </div>
 
-<div class="row g-4">
-    <div class="col-12 col-lg-4">
-        <div class="card h-100">
-            <div class="card-header">
-                <i class="bi bi-person-circle text-primary me-2" aria-hidden="true"></i>
-                Account Information
-            </div>
-            <div class="card-body text-center p-4">
-                <div class="stat-icon mx-auto mb-3">
-                    <i class="bi bi-person-fill" aria-hidden="true"></i>
+<div class="page-body">
+    <div class="container-xl">
+        <div class="row row-cards">
+            <!-- Left Column: Account Summary Card -->
+            <div class="col-12 col-lg-4">
+                <div class="card">
+                    <div class="card-body text-center py-4">
+                        <span class="avatar avatar-xl bg-blue-lt text-blue mb-3 fw-semibold">
+                            <?= e($profileInitials) ?>
+                        </span>
+                        <h3 class="m-0 mb-1"><?= e($displayTitleName) ?></h3>
+                        <div class="text-secondary mb-2">@<?= e($profile['username']) ?></div>
+                        <span class="badge bg-blue-lt">Administrator</span>
+                    </div>
+
+                    <div class="card-body border-top">
+                        <div class="datagrid">
+                            <div class="datagrid-item">
+                                <div class="datagrid-title">Email Address</div>
+                                <div class="datagrid-content">
+                                    <?= $profile['email'] !== ''
+                                        ? e($profile['email'])
+                                        : '<span class="text-secondary fst-italic">Not set</span>' ?>
+                                </div>
+                            </div>
+                            <div class="datagrid-item">
+                                <div class="datagrid-title">Administrator ID</div>
+                                <div class="datagrid-content">#<?= (int) $profile['id'] ?></div>
+                            </div>
+                            <div class="datagrid-item">
+                                <div class="datagrid-title">Account Created</div>
+                                <div class="datagrid-content">
+                                    <?php
+                                    $createdAtRaw = trim((string) ($profile['created_at'] ?? ''));
+                                    $createdAtTimestamp = $createdAtRaw !== '' ? strtotime($createdAtRaw) : false;
+                                    ?>
+                                    <?= $createdAtTimestamp !== false
+                                        ? e(date('F j, Y', $createdAtTimestamp))
+                                        : '<span class="text-secondary fst-italic">Unavailable</span>' ?>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-                <h2 class="h5 fw-bold mb-1">
-                    <?= e($profile['full_name'] !== '' ? $profile['full_name'] : $profile['username']) ?>
-                </h2>
-                <p class="text-muted mb-4">@<?= e($profile['username']) ?></p>
-
-                <dl class="text-start mb-0">
-                    <dt class="text-muted small">Email Address</dt>
-                    <dd class="mb-3">
-                        <?= $profile['email'] !== '' ? e($profile['email']) : '<span class="text-muted fst-italic">Not set</span>' ?>
-                    </dd>
-
-                    <dt class="text-muted small">Administrator ID</dt>
-                    <dd class="mb-3"><?= (int) $profile['id'] ?></dd>
-
-                    <dt class="text-muted small">Account Created</dt>
-                    <dd class="mb-0">
-                        <?php
-                        $createdAtRaw = trim((string) ($profile['created_at'] ?? ''));
-                        $createdAtTimestamp = $createdAtRaw !== '' ? strtotime($createdAtRaw) : false;
-                        ?>
-                        <?= $createdAtTimestamp !== false
-                            ? e(date('F j, Y', $createdAtTimestamp))
-                            : '<span class="text-muted fst-italic">Unavailable</span>' ?>
-                    </dd>
-                </dl>
             </div>
-        </div>
-    </div>
 
-    <div class="col-12 col-lg-8">
-        <div class="card mb-4">
-            <div class="card-header">
-                <i class="bi bi-pencil-square text-primary me-2" aria-hidden="true"></i>
-                Edit Profile
-            </div>
-            <div class="card-body p-4">
-                <?php if (!empty($profileErrors)): ?>
-                    <div class="alert alert-danger" role="alert">
-                        <ul class="mb-0 ps-3">
-                            <?php foreach ($profileErrors as $error): ?>
-                                <li><?= e($error) ?></li>
-                            <?php endforeach; ?>
-                        </ul>
-                    </div>
-                <?php endif; ?>
-
-                <form method="POST" action="profile.php" class="needs-validation" novalidate>
-                    <?= csrfField() ?>
-                    <input type="hidden" name="action" value="update_profile">
-
-                    <div class="mb-3">
-                        <label for="fullName" class="form-label">
-                            Administrator Name <span class="text-danger">*</span>
-                        </label>
-                        <input type="text"
-                               class="form-control"
-                               id="fullName"
-                               name="full_name"
-                               value="<?= e($profile['full_name']) ?>"
-                               maxlength="100"
-                               autocomplete="name"
-                               required>
-                        <div class="invalid-feedback">Please enter the administrator name.</div>
+            <!-- Right Column: Edit Profile & Change Password -->
+            <div class="col-12 col-lg-8">
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="ti ti-user-edit icon me-2 text-primary" aria-hidden="true"></i>
+                            Edit Profile Details
+                        </h3>
                     </div>
 
-                    <div class="mb-4">
-                        <label for="profileEmail" class="form-label">
-                            Email Address <span class="text-danger">*</span>
-                        </label>
-                        <input type="email"
-                               class="form-control"
-                               id="profileEmail"
-                               name="email"
-                               value="<?= e($profile['email']) ?>"
-                               maxlength="150"
-                               autocomplete="email"
-                               required>
-                        <div class="invalid-feedback">Please enter a valid email address.</div>
-                    </div>
+                    <form method="POST" action="profile.php" class="needs-validation" novalidate>
+                        <div class="card-body">
+                            <?php if (!empty($profileErrors)): ?>
+                                <div class="alert alert-danger" role="alert">
+                                    <div class="d-flex">
+                                        <i class="ti ti-alert-circle icon alert-icon" aria-hidden="true"></i>
+                                        <ul class="mb-0 ps-3">
+                                            <?php foreach ($profileErrors as $error): ?>
+                                                <li><?= e($error) ?></li>
+                                            <?php endforeach; ?>
+                                        </ul>
+                                    </div>
+                                </div>
+                            <?php endif; ?>
 
-                    <div class="d-flex justify-content-end">
-                        <button type="submit"
-                                class="btn btn-primary btn-action"
-                                data-loading-text="Saving...">
-                            <i class="bi bi-check-lg" aria-hidden="true"></i>
-                            <span>Save Profile</span>
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
+                            <?= csrfField() ?>
+                            <input type="hidden" name="action" value="update_profile">
 
-        <div class="card">
-            <div class="card-header">
-                <i class="bi bi-shield-lock text-primary me-2" aria-hidden="true"></i>
-                Change Password
-            </div>
-            <div class="card-body p-4">
-                <?php if (!empty($passwordErrors)): ?>
-                    <div class="alert alert-danger" role="alert">
-                        <ul class="mb-0 ps-3">
-                            <?php foreach ($passwordErrors as $error): ?>
-                                <li><?= e($error) ?></li>
-                            <?php endforeach; ?>
-                        </ul>
-                    </div>
-                <?php endif; ?>
+                            <div class="mb-3">
+                                <label for="fullName" class="form-label required">Administrator Name</label>
+                                <input type="text"
+                                       class="form-control"
+                                       id="fullName"
+                                       name="full_name"
+                                       value="<?= e($profile['full_name']) ?>"
+                                       maxlength="100"
+                                       autocomplete="name"
+                                       required>
+                                <div class="invalid-feedback">Please enter the administrator name.</div>
+                            </div>
 
-                <form method="POST" action="profile.php" class="needs-validation" novalidate>
-                    <?= csrfField() ?>
-                    <input type="hidden" name="action" value="change_password">
-
-                    <div class="mb-3">
-                        <label for="currentPassword" class="form-label">
-                            Current Password <span class="text-danger">*</span>
-                        </label>
-                        <input type="password"
-                               class="form-control"
-                               id="currentPassword"
-                               name="current_password"
-                               autocomplete="current-password"
-                               required>
-                        <div class="invalid-feedback">Please enter the current password.</div>
-                    </div>
-
-                    <div class="row g-3 mb-4">
-                        <div class="col-12 col-md-6">
-                            <label for="newPassword" class="form-label">
-                                New Password <span class="text-danger">*</span>
-                            </label>
-                            <input type="password"
-                                   class="form-control"
-                                   id="newPassword"
-                                   name="new_password"
-                                   minlength="8"
-                                   maxlength="72"
-                                   autocomplete="new-password"
-                                   required>
-                            <div class="invalid-feedback">New password must be between 8 and 72 characters.</div>
+                            <div class="mb-0">
+                                <label for="profileEmail" class="form-label required">Email Address</label>
+                                <input type="email"
+                                       class="form-control"
+                                       id="profileEmail"
+                                       name="email"
+                                       value="<?= e($profile['email']) ?>"
+                                       maxlength="150"
+                                       autocomplete="email"
+                                       required>
+                                <div class="invalid-feedback">Please enter a valid email address.</div>
+                            </div>
                         </div>
 
-                        <div class="col-12 col-md-6">
-                            <label for="confirmPassword" class="form-label">
-                                Confirm New Password <span class="text-danger">*</span>
-                            </label>
-                            <input type="password"
-                                   class="form-control"
-                                   id="confirmPassword"
-                                   name="confirm_password"
-                                   minlength="8"
-                                   maxlength="72"
-                                   autocomplete="new-password"
-                                   required>
-                            <div id="confirmPasswordFeedback" class="invalid-feedback">Please confirm the new password.</div>
+                        <div class="card-footer text-end">
+                            <button type="submit"
+                                    class="btn btn-primary"
+                                    data-loading-text="Saving...">
+                                <i class="ti ti-device-floppy icon me-1" aria-hidden="true"></i>
+                                Save Profile
+                            </button>
                         </div>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="ti ti-lock-cog icon me-2 text-primary" aria-hidden="true"></i>
+                            Change Password
+                        </h3>
                     </div>
 
-                    <div class="d-flex justify-content-end">
-                        <button type="submit"
-                                class="btn btn-primary btn-action"
-                                data-loading-text="Changing...">
-                            <i class="bi bi-key" aria-hidden="true"></i>
-                            <span>Change Password</span>
-                        </button>
-                    </div>
-                </form>
+                    <form method="POST" action="profile.php" class="needs-validation" novalidate>
+                        <div class="card-body">
+                            <?php if (!empty($passwordErrors)): ?>
+                                <div class="alert alert-danger" role="alert">
+                                    <div class="d-flex">
+                                        <i class="ti ti-alert-circle icon alert-icon" aria-hidden="true"></i>
+                                        <ul class="mb-0 ps-3">
+                                            <?php foreach ($passwordErrors as $error): ?>
+                                                <li><?= e($error) ?></li>
+                                            <?php endforeach; ?>
+                                        </ul>
+                                    </div>
+                                </div>
+                            <?php endif; ?>
+
+                            <?= csrfField() ?>
+                            <input type="hidden" name="action" value="change_password">
+
+                            <div class="mb-3">
+                                <label for="currentPassword" class="form-label required">Current Password</label>
+                                <input type="password"
+                                       class="form-control"
+                                       id="currentPassword"
+                                       name="current_password"
+                                       autocomplete="current-password"
+                                       required>
+                                <div class="invalid-feedback">Please enter the current password.</div>
+                            </div>
+
+                            <div class="row g-3">
+                                <div class="col-12 col-md-6">
+                                    <label for="newPassword" class="form-label required">New Password</label>
+                                    <input type="password"
+                                           class="form-control"
+                                           id="newPassword"
+                                           name="new_password"
+                                           minlength="8"
+                                           maxlength="72"
+                                           autocomplete="new-password"
+                                           required>
+                                    <div class="invalid-feedback">New password must be between 8 and 72 characters.</div>
+                                </div>
+
+                                <div class="col-12 col-md-6">
+                                    <label for="confirmPassword" class="form-label required">Confirm New Password</label>
+                                    <input type="password"
+                                           class="form-control"
+                                           id="confirmPassword"
+                                           name="confirm_password"
+                                           minlength="8"
+                                           maxlength="72"
+                                           autocomplete="new-password"
+                                           required>
+                                    <div id="confirmPasswordFeedback" class="invalid-feedback">Please confirm the new password.</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card-footer text-end">
+                            <button type="submit"
+                                    class="btn btn-primary"
+                                    data-loading-text="Changing...">
+                                <i class="ti ti-key icon me-1" aria-hidden="true"></i>
+                                Change Password
+                            </button>
+                        </div>
+                    </form>
+                </div>
             </div>
         </div>
     </div>

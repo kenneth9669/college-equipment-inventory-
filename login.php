@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Administrator Login Page
+ * Administrator Login Page (Tabler UI)
  *
  * File: login.php
  * Authenticates an authorized administrator against the `admins` table
@@ -38,13 +38,17 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     } else {
         try {
             $stmt = $pdo->prepare(
-                'SELECT id, username, password_hash FROM admins WHERE username = :username LIMIT 1'
+                'SELECT id, username, full_name, password_hash FROM admins WHERE username = :username LIMIT 1'
             );
             $stmt->execute([':username' => $username]);
             $admin = $stmt->fetch();
 
             if ($admin && password_verify($password, (string) $admin['password_hash'])) {
-                loginAdmin((int) $admin['id'], (string) $admin['username']);
+                loginAdmin(
+                    (int) $admin['id'],
+                    (string) $admin['username'],
+                    isset($admin['full_name']) ? (string) $admin['full_name'] : null
+                );
                 $_SESSION['flash_success'] = 'Welcome back, ' . (string) $admin['username'] . '!';
 
                 header('Location: dashboard.php');
@@ -65,50 +69,63 @@ $requireAuth = false;
 require_once __DIR__ . '/includes/header.php';
 ?>
 
-<main class="col-12 d-flex align-items-center justify-content-center py-5">
-    <div class="card login-card shadow-sm">
-        <div class="card-body p-4 p-sm-5">
-            <div class="text-center mb-4">
-                <div class="stat-icon mx-auto mb-3">
-                    <i class="bi bi-shield-lock-fill" aria-hidden="true"></i>
-                </div>
-                <h1 class="h4 fw-bold mb-1">Administrator Login</h1>
-                <p class="text-muted small mb-0">
-                    Sign in to manage college equipment records
-                </p>
+<main id="main-content" class="container container-tight py-4">
+    <div class="text-center mb-4">
+        <div class="d-inline-flex align-items-center gap-2 text-decoration-none">
+            <span class="avatar avatar-md bg-primary text-white rounded">
+                <i class="ti ti-devices-pc fs-2" aria-hidden="true"></i>
+            </span>
+            <div class="text-start">
+                <div class="fw-bold fs-3 text-body lh-sm">College Equipment Inventory</div>
+                <div class="text-secondary small">Institutional Asset Management System</div>
             </div>
+        </div>
+    </div>
 
-            <?php if (!empty($flashSuccess)): ?>
-                <div class="alert alert-success alert-dismissible fade show" role="alert">
-                    <i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>
-                    <?= e((string) $flashSuccess) ?>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                </div>
-            <?php endif; ?>
+    <?php if (!empty($flashSuccess)): ?>
+        <div class="alert alert-success alert-dismissible" role="alert">
+            <div class="d-flex align-items-center">
+                <i class="ti ti-circle-check icon alert-icon" aria-hidden="true"></i>
+                <div><?= e((string) $flashSuccess) ?></div>
+            </div>
+            <a class="btn-close" data-bs-dismiss="alert" aria-label="Close"></a>
+        </div>
+    <?php endif; ?>
 
-            <?php if (!empty($flashError)): ?>
-                <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                    <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
-                    <?= e((string) $flashError) ?>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                </div>
-            <?php endif; ?>
+    <?php if (!empty($flashError)): ?>
+        <div class="alert alert-danger alert-dismissible" role="alert">
+            <div class="d-flex align-items-center">
+                <i class="ti ti-alert-triangle icon alert-icon" aria-hidden="true"></i>
+                <div><?= e((string) $flashError) ?></div>
+            </div>
+            <a class="btn-close" data-bs-dismiss="alert" aria-label="Close"></a>
+        </div>
+    <?php endif; ?>
 
-            <?php if ($loginError !== ''): ?>
-                <div class="alert alert-danger" role="alert">
-                    <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
-                    <?= e($loginError) ?>
-                </div>
-            <?php endif; ?>
+    <?php if ($loginError !== ''): ?>
+        <div class="alert alert-danger" role="alert">
+            <div class="d-flex align-items-center">
+                <i class="ti ti-alert-circle icon alert-icon" aria-hidden="true"></i>
+                <div><?= e($loginError) ?></div>
+            </div>
+        </div>
+    <?php endif; ?>
+
+    <div class="card card-md">
+        <div class="card-body">
+            <h1 class="h2 text-center mb-2">Administrator Login</h1>
+            <p class="text-secondary text-center small mb-4">
+                Sign in with your authorized administrator credentials
+            </p>
 
             <form method="POST" action="login.php" class="needs-validation" novalidate>
                 <?= csrfField() ?>
 
                 <div class="mb-3">
-                    <label for="username" class="form-label">Username</label>
-                    <div class="input-group">
-                        <span class="input-group-text">
-                            <i class="bi bi-person-fill" aria-hidden="true"></i>
+                    <label for="username" class="form-label required">Username</label>
+                    <div class="input-icon">
+                        <span class="input-icon-addon">
+                            <i class="ti ti-user icon" aria-hidden="true"></i>
                         </span>
                         <input type="text"
                                class="form-control"
@@ -123,11 +140,11 @@ require_once __DIR__ . '/includes/header.php';
                     </div>
                 </div>
 
-                <div class="mb-4">
-                    <label for="password" class="form-label">Password</label>
-                    <div class="input-group">
-                        <span class="input-group-text">
-                            <i class="bi bi-lock-fill" aria-hidden="true"></i>
+                <div class="mb-3">
+                    <label for="password" class="form-label required">Password</label>
+                    <div class="input-icon">
+                        <span class="input-icon-addon">
+                            <i class="ti ti-lock icon" aria-hidden="true"></i>
                         </span>
                         <input type="password"
                                class="form-control"
@@ -140,12 +157,14 @@ require_once __DIR__ . '/includes/header.php';
                     </div>
                 </div>
 
-                <button type="submit"
-                        class="btn btn-primary w-100 py-2 fw-semibold"
-                        data-loading-text="Signing in...">
-                    <i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i>
-                    Sign In
-                </button>
+                <div class="form-footer">
+                    <button type="submit"
+                            class="btn btn-primary w-100"
+                            data-loading-text="Signing in...">
+                        <i class="ti ti-login icon me-1" aria-hidden="true"></i>
+                        Sign In
+                    </button>
+                </div>
             </form>
         </div>
     </div>

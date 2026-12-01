@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * QR Code Scanner & Asset Tag Lookup Page
+ * QR Code Scanner & Asset Tag Lookup Page (Tabler UI)
  *
  * File: scan_qr.php
  * Lets the administrator scan an equipment QR code using the browser camera
@@ -61,159 +61,197 @@ require_once __DIR__ . '/includes/header.php';
 require_once __DIR__ . '/includes/sidebar.php';
 ?>
 
-<div class="page-header">
-    <div>
-        <h1 class="page-title">Scan Equipment QR Code</h1>
-        <p class="text-muted small mb-0">
-            Use your camera to scan an asset QR label or enter the Asset Tag manually
-        </p>
-    </div>
-    <div>
-        <a href="equipment.php" class="btn btn-outline-secondary btn-action">
-            <i class="bi bi-arrow-left" aria-hidden="true"></i>
-            <span>Back to Equipment List</span>
-        </a>
+<div class="page-header d-print-none">
+    <div class="container-xl">
+        <div class="row g-2 align-items-center">
+            <div class="col">
+                <div class="page-pretitle">Inventory Management</div>
+                <h2 class="page-title">Scan Equipment QR Code</h2>
+            </div>
+            <div class="col-auto ms-auto d-print-none">
+                <div class="btn-list">
+                    <a href="equipment.php" class="btn">
+                        <i class="ti ti-arrow-left icon me-1" aria-hidden="true"></i>
+                        Back to Equipment List
+                    </a>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 
-<div class="row g-4">
-    <!-- Left Column: Camera QR Scanner -->
-    <div class="col-12 col-lg-6">
-        <div class="card h-100">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <span>
-                    <i class="bi bi-camera-video text-primary me-2" aria-hidden="true"></i>
-                    Camera QR Scanner
-                </span>
-                <span class="badge bg-light text-muted border">Local Browser Scan</span>
-            </div>
-            <div class="card-body p-4">
-                <div class="d-flex flex-wrap gap-2 mb-3">
-                    <button type="button" id="startScannerBtn" class="btn btn-primary btn-action">
-                        <i class="bi bi-play-fill" aria-hidden="true"></i>
-                        <span>Start Scanner</span>
-                    </button>
-                    <button type="button" id="stopScannerBtn" class="btn btn-outline-danger btn-action" disabled>
-                        <i class="bi bi-stop-fill" aria-hidden="true"></i>
-                        <span>Stop Scanner</span>
-                    </button>
-                </div>
-
-                <div id="scannerStatus" class="alert alert-info small mb-3" role="status">
-                    <i class="bi bi-info-circle-fill me-1" aria-hidden="true"></i>
-                    Click <strong>Start Scanner</strong> to request camera permission. Camera access requires
-                    <code>http://localhost</code> or <code>https://</code>.
-                </div>
-
-                <!-- QR Scanner Viewport -->
-                <div id="qr-reader"
-                     class="border rounded bg-light d-flex align-items-center justify-content-center text-muted small"
-                     style="min-height: 260px;">
-                    <span>Camera preview is off. Click "Start Scanner" to begin.</span>
-                </div>
-
-                <p class="text-muted small mt-3 mb-0">
-                    <i class="bi bi-shield-check text-success me-1" aria-hidden="true"></i>
-                    Privacy note: Camera video stays in your browser and is never uploaded to any external server.
-                </p>
-            </div>
-        </div>
-    </div>
-
-    <!-- Right Column: Manual Lookup & Search Result -->
-    <div class="col-12 col-lg-6">
-        <div class="card mb-4">
-            <div class="card-header">
-                <i class="bi bi-keyboard text-primary me-2" aria-hidden="true"></i>
-                Manual Asset Tag Lookup
-            </div>
-            <div class="card-body p-4">
-                <form id="scanLookupForm" method="GET" action="scan_qr.php" class="needs-validation" novalidate>
-                    <label for="assetTagInput" class="form-label">Asset Tag</label>
-                    <div class="input-group">
-                        <span class="input-group-text">
-                            <i class="bi bi-upc-scan" aria-hidden="true"></i>
-                        </span>
-                        <input type="text"
-                               class="form-control"
-                               id="assetTagInput"
-                               name="tag"
-                               value="<?= e($assetTag) ?>"
-                               maxlength="50"
-                               pattern="[A-Za-z0-9\-_]+"
-                               placeholder="e.g., CEI-2026-001"
-                               required>
-                        <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-search me-1" aria-hidden="true"></i>
-                            Search
-                        </button>
-                        <div class="invalid-feedback">Please enter a valid Asset Tag (letters, numbers, hyphens, and underscores only).</div>
-                    </div>
-                    <div class="form-text">
-                        Useful if your computer does not have a webcam or camera access is blocked.
-                    </div>
-                </form>
-            </div>
-        </div>
-
-        <!-- Lookup Result Card -->
-        <?php if ($hasSearch): ?>
-            <?php if ($lookupError !== ''): ?>
-                <div class="alert alert-danger" role="alert">
-                    <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
-                    <?= e($lookupError) ?>
-                </div>
-            <?php elseif ($equipment !== null): ?>
-                <div class="card border-success">
-                    <div class="card-header bg-success-subtle text-success fw-semibold d-flex justify-content-between align-items-center">
-                        <span>
-                            <i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>
-                            Equipment Found
-                        </span>
-                        <span class="badge rounded-pill <?= e(getConditionBadgeClass((string) $equipment['condition_status'])) ?>">
-                            <?= e((string) $equipment['condition_status']) ?>
-                        </span>
-                    </div>
-                    <div class="card-body p-4">
-                        <dl class="row mb-3 gy-2">
-                            <dt class="col-sm-4 text-muted">Asset Tag</dt>
-                            <dd class="col-sm-8">
-                                <span class="asset-tag-pill"><?= e((string) $equipment['asset_tag']) ?></span>
-                            </dd>
-
-                            <dt class="col-sm-4 text-muted">Name</dt>
-                            <dd class="col-sm-8 fw-semibold"><?= e((string) $equipment['name']) ?></dd>
-
-                            <dt class="col-sm-4 text-muted">Category</dt>
-                            <dd class="col-sm-8"><?= e((string) $equipment['category_name']) ?></dd>
-
-                            <dt class="col-sm-4 text-muted">Location</dt>
-                            <dd class="col-sm-8"><?= e((string) $equipment['location']) ?></dd>
-
-                            <dt class="col-sm-4 text-muted">Serial Number</dt>
-                            <dd class="col-sm-8 mb-0">
-                                <?= $equipment['serial_number'] !== null && $equipment['serial_number'] !== ''
-                                    ? e((string) $equipment['serial_number'])
-                                    : '<span class="text-muted fst-italic">Not provided</span>' ?>
-                            </dd>
-                        </dl>
-
-                        <div class="d-flex flex-wrap gap-2">
-                            <a href="view_equipment.php?id=<?= (int) $equipment['id'] ?>"
-                               class="btn btn-primary btn-action">
-                                <i class="bi bi-eye" aria-hidden="true"></i>
-                                <span>View Equipment Details</span>
-                            </a>
-                            <a href="edit_equipment.php?id=<?= (int) $equipment['id'] ?>"
-                               class="btn btn-outline-secondary btn-action">
-                                <i class="bi bi-pencil-square" aria-hidden="true"></i>
-                                <span>Edit</span>
-                            </a>
+<div class="page-body">
+    <div class="container-xl">
+        <div class="row row-cards">
+            <!-- Left Column: Camera QR Scanner -->
+            <div class="col-12 col-lg-6">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="ti ti-camera icon me-2 text-primary" aria-hidden="true"></i>
+                            Camera QR Scanner
+                        </h3>
+                        <div class="card-actions">
+                            <span class="badge bg-azure-lt">Local Browser Scan</span>
                         </div>
                     </div>
+                    <div class="card-body">
+                        <div class="btn-list mb-3">
+                            <button type="button" id="startScannerBtn" class="btn btn-primary">
+                                <i class="ti ti-player-play icon me-1" aria-hidden="true"></i>
+                                Start Scanner
+                            </button>
+                            <button type="button" id="stopScannerBtn" class="btn btn-outline-danger" disabled>
+                                <i class="ti ti-player-stop icon me-1" aria-hidden="true"></i>
+                                Stop Scanner
+                            </button>
+                        </div>
+
+                        <div id="scannerStatus" class="alert alert-info small mb-3" role="status">
+                            <div class="d-flex align-items-center">
+                                <i class="ti ti-info-circle icon alert-icon" aria-hidden="true"></i>
+                                <div>
+                                    Click <strong>Start Scanner</strong> to request camera permission. Camera access requires
+                                    <code>http://localhost</code> or <code>https://</code>.
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- QR Scanner Viewport -->
+                        <div id="qr-reader"
+                             class="border rounded bg-surface-secondary d-flex align-items-center justify-content-center text-secondary small p-3"
+                             style="min-height: 260px;">
+                            <span>Camera preview is off. Click &ldquo;Start Scanner&rdquo; to begin.</span>
+                        </div>
+
+                        <p class="text-secondary small mt-3 mb-0">
+                            <i class="ti ti-shield-check text-green me-1" aria-hidden="true"></i>
+                            Privacy note: Camera video stays in your browser and is never uploaded to any external server.
+                        </p>
+                    </div>
                 </div>
-            <?php endif; ?>
-        <?php endif; ?>
+            </div>
+
+            <!-- Right Column: Manual Lookup & Search Result -->
+            <div class="col-12 col-lg-6">
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="ti ti-keyboard icon me-2 text-primary" aria-hidden="true"></i>
+                            Manual Asset Tag Lookup
+                        </h3>
+                    </div>
+                    <div class="card-body">
+                        <form id="scanLookupForm" method="GET" action="scan_qr.php" class="needs-validation" novalidate>
+                            <label for="assetTagInput" class="form-label required">Asset Tag</label>
+                            <div class="row g-2">
+                                <div class="col">
+                                    <div class="input-icon">
+                                        <span class="input-icon-addon">
+                                            <i class="ti ti-qrcode icon" aria-hidden="true"></i>
+                                        </span>
+                                        <input type="text"
+                                               class="form-control"
+                                               id="assetTagInput"
+                                               name="tag"
+                                               value="<?= e($assetTag) ?>"
+                                               maxlength="50"
+                                               pattern="[A-Za-z0-9\-_]+"
+                                               placeholder="e.g., CEI-2026-001"
+                                               required>
+                                        <div class="invalid-feedback">Please enter a valid Asset Tag (letters, numbers, hyphens, and underscores only).</div>
+                                    </div>
+                                </div>
+                                <div class="col-auto">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="ti ti-search icon me-1" aria-hidden="true"></i>
+                                        Search
+                                    </button>
+                                </div>
+                            </div>
+                            <small class="form-hint mt-2">
+                                Useful if your computer does not have a webcam or camera access is blocked.
+                            </small>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Lookup Result Card -->
+                <?php if ($hasSearch): ?>
+                    <?php if ($lookupError !== ''): ?>
+                        <div class="alert alert-danger" role="alert">
+                            <div class="d-flex align-items-center">
+                                <i class="ti ti-alert-triangle icon alert-icon" aria-hidden="true"></i>
+                                <div><?= e($lookupError) ?></div>
+                            </div>
+                        </div>
+                    <?php elseif ($equipment !== null): ?>
+                        <div class="card">
+                            <div class="card-status-top bg-green"></div>
+                            <div class="card-header">
+                                <h3 class="card-title text-green">
+                                    <i class="ti ti-circle-check icon me-2 text-green" aria-hidden="true"></i>
+                                    Equipment Found
+                                </h3>
+                                <div class="card-actions">
+                                    <span class="badge <?= e(getConditionBadgeClass((string) $equipment['condition_status'])) ?>">
+                                        <?= e((string) $equipment['condition_status']) ?>
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="datagrid">
+                                    <div class="datagrid-item">
+                                        <div class="datagrid-title">Asset Tag</div>
+                                        <div class="datagrid-content">
+                                            <span class="asset-tag-pill"><?= e((string) $equipment['asset_tag']) ?></span>
+                                        </div>
+                                    </div>
+
+                                    <div class="datagrid-item">
+                                        <div class="datagrid-title">Name</div>
+                                        <div class="datagrid-content fw-semibold"><?= e((string) $equipment['name']) ?></div>
+                                    </div>
+
+                                    <div class="datagrid-item">
+                                        <div class="datagrid-title">Category</div>
+                                        <div class="datagrid-content"><?= e((string) $equipment['category_name']) ?></div>
+                                    </div>
+
+                                    <div class="datagrid-item">
+                                        <div class="datagrid-title">Location</div>
+                                        <div class="datagrid-content"><?= e((string) $equipment['location']) ?></div>
+                                    </div>
+
+                                    <div class="datagrid-item">
+                                        <div class="datagrid-title">Serial Number</div>
+                                        <div class="datagrid-content">
+                                            <?= $equipment['serial_number'] !== null && $equipment['serial_number'] !== ''
+                                                ? e((string) $equipment['serial_number'])
+                                                : '<span class="text-secondary fst-italic">Not provided</span>' ?>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card-footer">
+                                <div class="btn-list">
+                                    <a href="view_equipment.php?id=<?= (int) $equipment['id'] ?>"
+                                       class="btn btn-primary">
+                                        <i class="ti ti-eye icon me-1" aria-hidden="true"></i>
+                                        View Equipment Details
+                                    </a>
+                                    <a href="edit_equipment.php?id=<?= (int) $equipment['id'] ?>"
+                                       class="btn">
+                                        <i class="ti ti-edit icon me-1" aria-hidden="true"></i>
+                                        Edit
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                <?php endif; ?>
+            </div>
+        </div>
     </div>
 </div>
 

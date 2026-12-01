@@ -63,7 +63,20 @@ All TC-0.1 through TC-0.6 executed live with documented pass results, clean Git 
 
 ---
 
-## MILESTONE 1 — Core Inventory Enhancements *(Institutional Expansion — Phase 1)*
+## MILESTONE 1 — Tabler UI Frontend Refactoring *(COMPLETED — 2026-12-02)*
+
+### Objectives
+Refactor the entire frontend using **Tabler Core `1.0.0-beta20`** and **Tabler Icons Webfont** with a dark grouped vertical sidebar, institutional top navigation bar, standardized cards/tables/badges/forms/modals/pagination, and zero business-logic regressions.
+
+### Delivered Features
+- Self-hosted local Tabler Core `1.0.0-beta20` CSS/JS and Tabler Icons Webfont under `assets/vendor/tabler/` (no Node/npm build step).
+- Refactored `includes/header.php`, `includes/sidebar.php`, `includes/footer.php`, and `includes/helpers.php` using `layout-fluid`, `.page`, dark `.navbar-vertical`, top `.navbar` (avatar initials, full name, `Administrator` badge, profile link, CSRF POST logout), `.page-wrapper`, `.page-header`, `.page-pretitle`, `.page-title`, and `.btn-list`.
+- Refactored all 11 user-facing pages (`login.php`, `dashboard.php`, `equipment.php`, `add_equipment.php`, `view_equipment.php`, `edit_equipment.php`, `delete_equipment.php`, `categories.php`, `reports.php`, `scan_qr.php`, `profile.php`), adding server-side pagination + Tabler danger confirmation modals (`#deleteEquipmentModal`, `#deleteCategoryModal`).
+- Verified via `tests/verify_milestone1.php` (`29/29` passed) and `tests/verify_milestone0.php` (`64/64` passed).
+
+---
+
+## MILESTONE 1B — Core Inventory Enhancements *(Institutional Expansion — Optional Phase)*
 
 ### Objectives
 Upgrade the equipment inventory model to support structured locations, departments, equipment quantities, availability status, soft-archiving, and pagination while preserving all existing records.

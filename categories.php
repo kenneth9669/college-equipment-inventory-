@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Equipment Category Management Page
+ * Equipment Category Management Page (Tabler UI)
  *
  * File: categories.php
  * Allows the administrator to view, search, add, edit, and safely delete
@@ -240,191 +240,259 @@ require_once __DIR__ . '/includes/header.php';
 require_once __DIR__ . '/includes/sidebar.php';
 ?>
 
-<div class="page-header">
-    <div>
-        <h1 class="page-title">Equipment Categories</h1>
-        <p class="text-muted small mb-0">
-            Organize college equipment into clear categories for filtering and reporting
-        </p>
-    </div>
-    <div>
-        <a href="equipment.php" class="btn btn-outline-secondary btn-action">
-            <i class="bi bi-box-seam" aria-hidden="true"></i>
-            <span>View Equipment</span>
-        </a>
+<div class="page-header d-print-none">
+    <div class="container-xl">
+        <div class="row g-2 align-items-center">
+            <div class="col">
+                <div class="page-pretitle">Inventory Management</div>
+                <h2 class="page-title">Equipment Categories</h2>
+            </div>
+            <div class="col-auto ms-auto d-print-none">
+                <div class="btn-list">
+                    <a href="equipment.php" class="btn">
+                        <i class="ti ti-packages icon me-1" aria-hidden="true"></i>
+                        View Equipment
+                    </a>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 
-<?php if (!empty($errors)): ?>
-    <div class="alert alert-danger" role="alert">
-        <div class="fw-semibold mb-1">
-            <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
-            Please review the following:
-        </div>
-        <ul class="mb-0 ps-3">
-            <?php foreach ($errors as $error): ?>
-                <li><?= e($error) ?></li>
-            <?php endforeach; ?>
-        </ul>
-    </div>
-<?php endif; ?>
-
-<div class="row g-4">
-    <!-- Left Column: Add or Edit Category Form -->
-    <div class="col-12 col-lg-4">
-        <div class="card">
-            <div class="card-header">
-                <i class="bi <?= $formMode === 'update' ? 'bi-pencil-square' : 'bi-plus-circle' ?> text-primary me-2" aria-hidden="true"></i>
-                <?= $formMode === 'update' ? 'Edit Category' : 'Add New Category' ?>
-            </div>
-            <div class="card-body p-4">
-                <form method="POST" action="categories.php" class="needs-validation" novalidate>
-                    <?= csrfField() ?>
-                    <input type="hidden" name="action" value="<?= e($formMode) ?>">
-                    <?php if ($formMode === 'update'): ?>
-                        <input type="hidden" name="id" value="<?= (int) $formData['id'] ?>">
-                    <?php endif; ?>
-
-                    <div class="mb-3">
-                        <label for="categoryName" class="form-label">
-                            Category Name <span class="text-danger">*</span>
-                        </label>
-                        <input type="text"
-                               class="form-control"
-                               id="categoryName"
-                               name="name"
-                               value="<?= e($formData['name']) ?>"
-                               maxlength="80"
-                               placeholder="e.g., Printers & Scanners"
-                               required>
-                        <div class="invalid-feedback">Please enter a Category Name.</div>
-                    </div>
-
-                    <div class="mb-4">
-                        <label for="categoryDescription" class="form-label">Description</label>
-                        <textarea class="form-control"
-                                  id="categoryDescription"
-                                  name="description"
-                                  rows="3"
-                                  maxlength="255"
-                                  placeholder="Optional short description of this category..."><?= e($formData['description']) ?></textarea>
-                    </div>
-
-                    <div class="d-grid gap-2">
-                        <button type="submit"
-                                class="btn btn-primary btn-action justify-content-center"
-                                data-loading-text="<?= $formMode === 'update' ? 'Updating...' : 'Adding...' ?>">
-                            <i class="bi bi-check-lg" aria-hidden="true"></i>
-                            <span><?= $formMode === 'update' ? 'Update Category' : 'Add Category' ?></span>
-                        </button>
-                        <?php if ($formMode === 'update'): ?>
-                            <a href="categories.php" class="btn btn-outline-secondary">Cancel Edit</a>
-                        <?php endif; ?>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    <!-- Right Column: Search & Categories Table -->
-    <div class="col-12 col-lg-8">
-        <form method="GET" action="categories.php" class="filter-bar">
-            <div class="row g-2 align-items-end">
-                <div class="col-12 col-sm-8">
-                    <label for="categorySearch" class="form-label small mb-1">Search Categories</label>
-                    <div class="input-group">
-                        <span class="input-group-text">
-                            <i class="bi bi-search" aria-hidden="true"></i>
-                        </span>
-                        <input type="text"
-                               class="form-control"
-                               id="categorySearch"
-                               name="search"
-                               value="<?= e($search) ?>"
-                               placeholder="Search by category name or description...">
+<div class="page-body">
+    <div class="container-xl">
+        <?php if (!empty($errors)): ?>
+            <div class="alert alert-danger mb-3" role="alert">
+                <div class="d-flex">
+                    <i class="ti ti-alert-triangle icon alert-icon" aria-hidden="true"></i>
+                    <div>
+                        <h4 class="alert-title">Please review the following:</h4>
+                        <ul class="mb-0 ps-3">
+                            <?php foreach ($errors as $error): ?>
+                                <li><?= e($error) ?></li>
+                            <?php endforeach; ?>
+                        </ul>
                     </div>
                 </div>
-                <div class="col-12 col-sm-4 d-flex gap-2">
-                    <button type="submit" class="btn btn-primary flex-grow-1">Search</button>
-                    <a href="categories.php" class="btn btn-outline-secondary">Reset</a>
+            </div>
+        <?php endif; ?>
+
+        <div class="row row-cards">
+            <!-- Left Column: Add or Edit Category Card -->
+            <div class="col-12 col-lg-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="ti <?= $formMode === 'update' ? 'ti-edit' : 'ti-circle-plus' ?> icon me-2 text-primary" aria-hidden="true"></i>
+                            <?= $formMode === 'update' ? 'Edit Category' : 'Add New Category' ?>
+                        </h3>
+                    </div>
+
+                    <form method="POST" action="categories.php" class="needs-validation" novalidate>
+                        <div class="card-body">
+                            <?= csrfField() ?>
+                            <input type="hidden" name="action" value="<?= e($formMode) ?>">
+                            <?php if ($formMode === 'update'): ?>
+                                <input type="hidden" name="id" value="<?= (int) $formData['id'] ?>">
+                            <?php endif; ?>
+
+                            <div class="mb-3">
+                                <label for="categoryName" class="form-label required">Category Name</label>
+                                <input type="text"
+                                       class="form-control"
+                                       id="categoryName"
+                                       name="name"
+                                       value="<?= e($formData['name']) ?>"
+                                       maxlength="80"
+                                       placeholder="e.g., Printers &amp; Scanners"
+                                       required>
+                                <div class="invalid-feedback">Please enter a Category Name.</div>
+                            </div>
+
+                            <div class="mb-0">
+                                <label for="categoryDescription" class="form-label">Description</label>
+                                <textarea class="form-control"
+                                          id="categoryDescription"
+                                          name="description"
+                                          rows="3"
+                                          maxlength="255"
+                                          placeholder="Optional short description of this category..."><?= e($formData['description']) ?></textarea>
+                            </div>
+                        </div>
+
+                        <div class="card-footer">
+                            <div class="btn-list justify-content-end">
+                                <?php if ($formMode === 'update'): ?>
+                                    <a href="categories.php" class="btn">Cancel Edit</a>
+                                <?php endif; ?>
+                                <button type="submit"
+                                        class="btn btn-primary"
+                                        data-loading-text="<?= $formMode === 'update' ? 'Updating...' : 'Adding...' ?>">
+                                    <i class="ti ti-check icon me-1" aria-hidden="true"></i>
+                                    <?= $formMode === 'update' ? 'Update Category' : 'Add Category' ?>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
                 </div>
             </div>
-        </form>
 
-        <div class="card">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <span>
-                    <i class="bi bi-tags text-primary me-2" aria-hidden="true"></i>
-                    Existing Categories
-                </span>
-                <span class="badge bg-primary-subtle text-primary rounded-pill">
-                    <?= count($categories) ?> total
-                </span>
-            </div>
-
-            <div class="card-body p-0">
-                <?php if (empty($categories)): ?>
-                    <div class="p-4 text-center text-muted">
-                        <i class="bi bi-tags fs-2 d-block mb-2" aria-hidden="true"></i>
-                        No categories found.
+            <!-- Right Column: Search & Categories Table -->
+            <div class="col-12 col-lg-8">
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <form method="GET" action="categories.php">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-12 col-sm-8">
+                                    <label for="categorySearch" class="form-label">Search Categories</label>
+                                    <div class="input-icon">
+                                        <span class="input-icon-addon">
+                                            <i class="ti ti-search icon" aria-hidden="true"></i>
+                                        </span>
+                                        <input type="text"
+                                               class="form-control"
+                                               id="categorySearch"
+                                               name="search"
+                                               value="<?= e($search) ?>"
+                                               placeholder="Search by category name or description...">
+                                    </div>
+                                </div>
+                                <div class="col-12 col-sm-4">
+                                    <div class="btn-list flex-nowrap">
+                                        <button type="submit" class="btn btn-primary w-100">
+                                            <i class="ti ti-search icon me-1" aria-hidden="true"></i>
+                                            Search
+                                        </button>
+                                        <a href="categories.php" class="btn">Reset</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
                     </div>
-                <?php else: ?>
-                    <div class="table-responsive">
-                        <table class="table table-hover table-equipment">
-                            <thead>
-                                <tr>
-                                    <th>Category Name</th>
-                                    <th>Description</th>
-                                    <th>Equipment</th>
-                                    <th class="text-end">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php foreach ($categories as $cat): ?>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="ti ti-category icon me-2 text-primary" aria-hidden="true"></i>
+                            Existing Categories
+                        </h3>
+                        <div class="card-actions">
+                            <span class="badge bg-blue-lt">
+                                <?= count($categories) ?> total
+                            </span>
+                        </div>
+                    </div>
+
+                    <?php if (empty($categories)): ?>
+                        <div class="card-body">
+                            <div class="empty">
+                                <div class="empty-icon">
+                                    <i class="ti ti-category icon" aria-hidden="true"></i>
+                                </div>
+                                <p class="empty-title">No categories found</p>
+                                <p class="empty-subtitle text-secondary">
+                                    Create a category using the form on the left or clear your search filter.
+                                </p>
+                            </div>
+                        </div>
+                    <?php else: ?>
+                        <div class="table-responsive">
+                            <table class="table table-vcenter table-hover card-table">
+                                <thead>
                                     <tr>
-                                        <td class="fw-semibold"><?= e((string) $cat['name']) ?></td>
-                                        <td class="text-muted small">
-                                            <?= $cat['description'] !== null && $cat['description'] !== ''
-                                                ? e((string) $cat['description'])
-                                                : '<span class="fst-italic">No description</span>' ?>
-                                        </td>
-                                        <td>
-                                            <a href="equipment.php?category_id=<?= (int) $cat['id'] ?>"
-                                               class="badge bg-primary-subtle text-primary text-decoration-none rounded-pill">
-                                                <?= (int) $cat['item_count'] ?> item<?= (int) $cat['item_count'] === 1 ? '' : 's' ?>
-                                            </a>
-                                        </td>
-                                        <td class="text-end">
-                                            <div class="action-group">
-                                                <a href="categories.php?edit_id=<?= (int) $cat['id'] ?>"
-                                                   class="btn btn-sm btn-outline-secondary btn-action"
-                                                   title="Edit category">
-                                                    <i class="bi bi-pencil-square" aria-hidden="true"></i>
-                                                    <span>Edit</span>
-                                                </a>
-
-                                                <form method="POST"
-                                                      action="categories.php"
-                                                      class="d-inline"
-                                                      data-confirm="Are you sure you want to delete category &quot;<?= e((string) $cat['name']) ?>&quot;?">
-                                                    <?= csrfField() ?>
-                                                    <input type="hidden" name="action" value="delete">
-                                                    <input type="hidden" name="id" value="<?= (int) $cat['id'] ?>">
-                                                    <button type="submit"
-                                                            class="btn btn-sm btn-outline-danger btn-action"
-                                                            title="Delete category">
-                                                        <i class="bi bi-trash" aria-hidden="true"></i>
-                                                        <span>Delete</span>
-                                                    </button>
-                                                </form>
-                                            </div>
-                                        </td>
+                                        <th>Category Name</th>
+                                        <th>Description</th>
+                                        <th>Equipment</th>
+                                        <th class="w-1 text-end">Actions</th>
                                     </tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($categories as $cat): ?>
+                                        <tr>
+                                            <td class="fw-semibold"><?= e((string) $cat['name']) ?></td>
+                                            <td class="text-secondary">
+                                                <?= $cat['description'] !== null && $cat['description'] !== ''
+                                                    ? e((string) $cat['description'])
+                                                    : '<span class="fst-italic">No description</span>' ?>
+                                            </td>
+                                            <td>
+                                                <a href="equipment.php?category_id=<?= (int) $cat['id'] ?>"
+                                                   class="badge bg-blue-lt text-decoration-none">
+                                                    <?= (int) $cat['item_count'] ?> item<?= (int) $cat['item_count'] === 1 ? '' : 's' ?>
+                                                </a>
+                                            </td>
+                                            <td class="text-end">
+                                                <div class="btn-list flex-nowrap justify-content-end">
+                                                    <a href="categories.php?edit_id=<?= (int) $cat['id'] ?>"
+                                                       class="btn btn-sm"
+                                                       title="Edit category">
+                                                        <i class="ti ti-edit icon me-1" aria-hidden="true"></i>
+                                                        Edit
+                                                    </a>
+
+                                                    <form method="POST"
+                                                          action="categories.php"
+                                                          class="d-inline m-0"
+                                                          data-delete-category
+                                                          data-category-id="<?= (int) $cat['id'] ?>"
+                                                          data-category-name="<?= e((string) $cat['name']) ?>"
+                                                          data-category-count="<?= (int) $cat['item_count'] ?>">
+                                                        <?= csrfField() ?>
+                                                        <input type="hidden" name="action" value="delete">
+                                                        <input type="hidden" name="id" value="<?= (int) $cat['id'] ?>">
+                                                        <button type="submit"
+                                                                class="btn btn-sm btn-outline-danger"
+                                                                title="Delete category">
+                                                            <i class="ti ti-trash icon me-1" aria-hidden="true"></i>
+                                                            Delete
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tabler Delete Category Confirmation Modal -->
+<div class="modal modal-blur fade" id="deleteCategoryModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-sm modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <div class="modal-status bg-danger"></div>
+            <div class="modal-body text-center py-4">
+                <i class="ti ti-alert-triangle icon mb-2 text-danger icon-lg" aria-hidden="true"></i>
+                <h3>Delete Category?</h3>
+                <div class="text-secondary" id="modalDeleteCategoryMessage">
+                    Are you sure you want to delete <strong id="modalDeleteCategoryName">this category</strong>?
+                </div>
+            </div>
+            <div class="modal-footer">
+                <div class="w-100">
+                    <div class="row">
+                        <div class="col">
+                            <button type="button" class="btn w-100" data-bs-dismiss="modal">Cancel</button>
+                        </div>
+                        <div class="col">
+                            <form method="POST" action="categories.php" id="modalDeleteCategoryForm" class="m-0">
+                                <?= csrfField() ?>
+                                <input type="hidden" name="action" value="delete">
+                                <input type="hidden" name="id" id="modalDeleteCategoryId" value="">
+                                <button type="submit" class="btn btn-danger w-100" data-loading-text="Deleting...">
+                                    Confirm Delete
+                                </button>
+                            </form>
+                        </div>
                     </div>
-                <?php endif; ?>
+                </div>
             </div>
         </div>
     </div>

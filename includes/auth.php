@@ -97,12 +97,56 @@ function regenerateAdminSession(): void
 /**
  * Logs in an administrator, regenerates the session ID, and rotates the CSRF token.
  */
-function loginAdmin(int $adminId, string $username): void
+function loginAdmin(int $adminId, string $username, ?string $fullName = null): void
 {
     regenerateAdminSession();
 
+    $resolvedFullName = trim((string) $fullName);
     $_SESSION['admin_id'] = $adminId;
     $_SESSION['admin_username'] = $username;
+    $_SESSION['admin_full_name'] = $resolvedFullName !== '' ? $resolvedFullName : $username;
+}
+
+/**
+ * Resolves the signed-in administrator's display metadata (hydrating full_name
+ * from PDO if needed for already-open sessions).
+ *
+ * @return array{username:string, full_name:string, role:string}
+ */
+function getAdminDisplayInfo(?PDO $pdo = null): array
+{
+    if (!isAdminLoggedIn()) {
+        return [
+            'username'  => '',
+            'full_name' => '',
+            'role'      => 'Administrator',
+        ];
+    }
+
+    $username = (string) $_SESSION['admin_username'];
+    $fullName = isset($_SESSION['admin_full_name']) && is_string($_SESSION['admin_full_name'])
+        ? trim($_SESSION['admin_full_name'])
+        : '';
+
+    if ($fullName === '' && $pdo instanceof PDO) {
+        try {
+            $stmt = $pdo->prepare('SELECT full_name FROM admins WHERE id = :id LIMIT 1');
+            $stmt->execute([':id' => (int) $_SESSION['admin_id']]);
+            $fetched = $stmt->fetchColumn();
+            if (is_string($fetched) && trim($fetched) !== '') {
+                $fullName = trim($fetched);
+                $_SESSION['admin_full_name'] = $fullName;
+            }
+        } catch (PDOException $e) {
+            error_log('Hydrate admin full_name error: ' . $e->getMessage());
+        }
+    }
+
+    return [
+        'username'  => $username,
+        'full_name' => $fullName !== '' ? $fullName : $username,
+        'role'      => 'Administrator',
+    ];
 }
 
 /**

@@ -2,10 +2,10 @@
 declare(strict_types=1);
 
 /**
- * Administrator Dashboard
+ * Administrator Dashboard (Tabler UI)
  *
  * File: dashboard.php
- * Displays total equipment count, condition monitoring statistics,
+ * Displays live database equipment counts, condition monitoring statistics,
  * category breakdown, and the most recently added equipment records.
  */
 
@@ -78,181 +78,244 @@ require_once __DIR__ . '/includes/header.php';
 require_once __DIR__ . '/includes/sidebar.php';
 ?>
 
-<div class="page-header">
-    <div>
-        <h1 class="page-title">Dashboard</h1>
-        <p class="text-muted small mb-0">
-            Overview of college equipment records, condition status, and categories
-        </p>
-    </div>
-    <div class="d-flex flex-wrap gap-2">
-        <a href="scan_qr.php" class="btn btn-outline-primary btn-action">
-            <i class="bi bi-qr-code-scan" aria-hidden="true"></i>
-            <span>Scan QR Code</span>
-        </a>
-        <a href="add_equipment.php" class="btn btn-primary btn-action">
-            <i class="bi bi-plus-circle" aria-hidden="true"></i>
-            <span>Add Equipment</span>
-        </a>
-    </div>
-</div>
-
-<?php if ($dashboardError !== ''): ?>
-    <div class="alert alert-danger" role="alert">
-        <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
-        <?= e($dashboardError) ?>
-    </div>
-<?php endif; ?>
-
-<!-- Statistic Cards Row -->
-<div class="row g-3 mb-4">
-    <div class="col-12 col-sm-6 col-xl-3">
-        <div class="card stat-card h-100">
-            <div class="card-body d-flex align-items-center gap-3">
-                <div class="stat-icon">
-                    <i class="bi bi-box-seam-fill" aria-hidden="true"></i>
-                </div>
-                <div>
-                    <div class="stat-value"><?= $stats['total_equipment'] ?></div>
-                    <div class="stat-label">Total Equipment</div>
-                </div>
+<div class="page-header d-print-none">
+    <div class="container-xl">
+        <div class="row g-2 align-items-center">
+            <div class="col">
+                <div class="page-pretitle">Overview</div>
+                <h2 class="page-title">Dashboard</h2>
             </div>
-        </div>
-    </div>
-
-    <div class="col-12 col-sm-6 col-xl-3">
-        <div class="card stat-card h-100">
-            <div class="card-body d-flex align-items-center gap-3">
-                <div class="stat-icon bg-success-subtle text-success">
-                    <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
-                </div>
-                <div>
-                    <div class="stat-value"><?= $stats['good_count'] ?></div>
-                    <div class="stat-label">Good Condition</div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-12 col-sm-6 col-xl-3">
-        <div class="card stat-card h-100">
-            <div class="card-body d-flex align-items-center gap-3">
-                <div class="stat-icon bg-warning-subtle text-warning-emphasis">
-                    <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
-                </div>
-                <div>
-                    <div class="stat-value"><?= $stats['fair_count'] ?></div>
-                    <div class="stat-label">Fair Condition</div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-12 col-sm-6 col-xl-3">
-        <div class="card stat-card h-100">
-            <div class="card-body d-flex align-items-center gap-3">
-                <div class="stat-icon bg-danger-subtle text-danger">
-                    <i class="bi bi-tools" aria-hidden="true"></i>
-                </div>
-                <div>
-                    <div class="stat-value"><?= $stats['repair_count'] ?></div>
-                    <div class="stat-label">Needs Repair</div>
+            <div class="col-auto ms-auto d-print-none">
+                <div class="btn-list">
+                    <a href="scan_qr.php" class="btn">
+                        <i class="ti ti-qrcode icon me-1" aria-hidden="true"></i>
+                        Scan QR Code
+                    </a>
+                    <a href="add_equipment.php" class="btn btn-primary">
+                        <i class="ti ti-plus icon me-1" aria-hidden="true"></i>
+                        Add Equipment
+                    </a>
                 </div>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Recent Equipment & Category Breakdown -->
-<div class="row g-4">
-    <div class="col-12 col-lg-8">
-        <div class="card h-100">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <span>
-                    <i class="bi bi-clock-history text-primary me-2" aria-hidden="true"></i>
-                    Recent Equipment Records
-                </span>
-                <a href="equipment.php" class="btn btn-sm btn-outline-primary">View All</a>
+<div class="page-body">
+    <div class="container-xl">
+        <?php if ($dashboardError !== ''): ?>
+            <div class="alert alert-danger mb-3" role="alert">
+                <div class="d-flex align-items-center">
+                    <i class="ti ti-alert-triangle icon alert-icon" aria-hidden="true"></i>
+                    <div><?= e($dashboardError) ?></div>
+                </div>
             </div>
-            <div class="card-body p-0">
-                <?php if (empty($recentEquipment)): ?>
-                    <div class="p-4 text-center text-muted">
-                        <i class="bi bi-inbox fs-2 d-block mb-2" aria-hidden="true"></i>
-                        No equipment records found yet. Click <strong>Add Equipment</strong> to create your first item.
-                    </div>
-                <?php else: ?>
-                    <div class="table-responsive">
-                        <table class="table table-hover table-equipment">
-                            <thead>
-                                <tr>
-                                    <th>Asset Tag</th>
-                                    <th>Equipment Name</th>
-                                    <th>Category</th>
-                                    <th>Location</th>
-                                    <th>Condition</th>
-                                    <th class="text-end">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php foreach ($recentEquipment as $item): ?>
-                                    <tr>
-                                        <td>
-                                            <span class="asset-tag-pill">
-                                                <?= e((string) $item['asset_tag']) ?>
-                                            </span>
-                                        </td>
-                                        <td class="fw-medium"><?= e((string) $item['name']) ?></td>
-                                        <td><?= e((string) $item['category_name']) ?></td>
-                                        <td><?= e((string) $item['location']) ?></td>
-                                        <td>
-                                            <span class="badge rounded-pill <?= e(getConditionBadgeClass((string) $item['condition_status'])) ?>">
-                                                <?= e((string) $item['condition_status']) ?>
-                                            </span>
-                                        </td>
-                                        <td class="text-end">
-                                            <a href="view_equipment.php?id=<?= (int) $item['id'] ?>"
-                                               class="btn btn-sm btn-outline-primary btn-action">
-                                                <i class="bi bi-eye" aria-hidden="true"></i>
-                                                <span>View</span>
-                                            </a>
-                                        </td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                <?php endif; ?>
-            </div>
-        </div>
-    </div>
+        <?php endif; ?>
 
-    <div class="col-12 col-lg-4">
-        <div class="card h-100">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <span>
-                    <i class="bi bi-tags text-primary me-2" aria-hidden="true"></i>
-                    Categories (<?= $stats['total_categories'] ?>)
-                </span>
-                <a href="categories.php" class="btn btn-sm btn-outline-secondary">Manage</a>
-            </div>
-            <div class="card-body">
-                <?php if (empty($categorySummary)): ?>
-                    <p class="text-muted small mb-0">No categories found.</p>
-                <?php else: ?>
-                    <ul class="list-group list-group-flush">
-                        <?php foreach ($categorySummary as $cat): ?>
-                            <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
-                                <a href="equipment.php?category_id=<?= (int) $cat['id'] ?>"
-                                   class="text-decoration-none text-dark fw-medium">
-                                    <?= e((string) $cat['name']) ?>
-                                </a>
-                                <span class="badge bg-primary-subtle text-primary rounded-pill">
-                                    <?= (int) $cat['item_count'] ?>
+        <!-- KPI Statistic Cards -->
+        <div class="row row-deck row-cards mb-3">
+            <div class="col-sm-6 col-lg-3">
+                <div class="card card-sm">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-auto">
+                                <span class="bg-primary text-white avatar">
+                                    <i class="ti ti-packages icon" aria-hidden="true"></i>
                                 </span>
-                            </li>
-                        <?php endforeach; ?>
-                    </ul>
-                <?php endif; ?>
+                            </div>
+                            <div class="col">
+                                <div class="text-secondary small text-uppercase fw-semibold">Total Equipment</div>
+                                <div class="h2 mb-0 fw-bold"><?= $stats['total_equipment'] ?></div>
+                                <div class="text-secondary small">Across <?= $stats['total_categories'] ?> categories</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-sm-6 col-lg-3">
+                <div class="card card-sm">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-auto">
+                                <span class="bg-green-lt avatar">
+                                    <i class="ti ti-circle-check icon" aria-hidden="true"></i>
+                                </span>
+                            </div>
+                            <div class="col">
+                                <div class="text-secondary small text-uppercase fw-semibold">Good Condition</div>
+                                <div class="h2 mb-0 fw-bold"><?= $stats['good_count'] ?></div>
+                                <div class="text-secondary small">Ready for regular use</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-sm-6 col-lg-3">
+                <div class="card card-sm">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-auto">
+                                <span class="bg-yellow-lt avatar">
+                                    <i class="ti ti-alert-circle icon" aria-hidden="true"></i>
+                                </span>
+                            </div>
+                            <div class="col">
+                                <div class="text-secondary small text-uppercase fw-semibold">Fair Condition</div>
+                                <div class="h2 mb-0 fw-bold"><?= $stats['fair_count'] ?></div>
+                                <div class="text-secondary small">Monitor during inspection</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-sm-6 col-lg-3">
+                <div class="card card-sm">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-auto">
+                                <span class="bg-red-lt avatar">
+                                    <i class="ti ti-tool icon" aria-hidden="true"></i>
+                                </span>
+                            </div>
+                            <div class="col">
+                                <div class="text-secondary small text-uppercase fw-semibold">Needs Repair</div>
+                                <div class="h2 mb-0 fw-bold"><?= $stats['repair_count'] ?></div>
+                                <div class="text-secondary small">Requires maintenance</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Equipment & Category Breakdown -->
+        <div class="row row-cards">
+            <div class="col-12 col-lg-8">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="ti ti-clock icon me-2 text-primary" aria-hidden="true"></i>
+                            Recent Equipment Records
+                        </h3>
+                        <div class="card-actions">
+                            <a href="equipment.php" class="btn btn-sm btn-outline-primary">
+                                View All
+                            </a>
+                        </div>
+                    </div>
+
+                    <?php if (empty($recentEquipment)): ?>
+                        <div class="card-body">
+                            <div class="empty">
+                                <div class="empty-icon">
+                                    <i class="ti ti-inbox icon" aria-hidden="true"></i>
+                                </div>
+                                <p class="empty-title">No equipment records found</p>
+                                <p class="empty-subtitle text-secondary">
+                                    Register your first college equipment item to begin tracking inventory.
+                                </p>
+                                <div class="empty-action">
+                                    <a href="add_equipment.php" class="btn btn-primary">
+                                        <i class="ti ti-plus icon me-1" aria-hidden="true"></i>
+                                        Add Equipment
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    <?php else: ?>
+                        <div class="table-responsive">
+                            <table class="table table-vcenter table-hover card-table">
+                                <thead>
+                                    <tr>
+                                        <th>Asset Tag</th>
+                                        <th>Equipment Name</th>
+                                        <th>Category</th>
+                                        <th>Location</th>
+                                        <th>Condition</th>
+                                        <th class="w-1"></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($recentEquipment as $item): ?>
+                                        <tr>
+                                            <td>
+                                                <span class="asset-tag-pill">
+                                                    <?= e((string) $item['asset_tag']) ?>
+                                                </span>
+                                            </td>
+                                            <td class="fw-medium"><?= e((string) $item['name']) ?></td>
+                                            <td class="text-secondary"><?= e((string) $item['category_name']) ?></td>
+                                            <td class="text-secondary"><?= e((string) $item['location']) ?></td>
+                                            <td>
+                                                <span class="badge <?= e(getConditionBadgeClass((string) $item['condition_status'])) ?>">
+                                                    <?= e((string) $item['condition_status']) ?>
+                                                </span>
+                                            </td>
+                                            <td class="text-end">
+                                                <a href="view_equipment.php?id=<?= (int) $item['id'] ?>"
+                                                   class="btn btn-sm btn-ghost-primary">
+                                                    View
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-4">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="ti ti-category icon me-2 text-primary" aria-hidden="true"></i>
+                            Categories
+                            <span class="badge bg-blue-lt ms-1"><?= $stats['total_categories'] ?></span>
+                        </h3>
+                        <div class="card-actions">
+                            <a href="categories.php" class="btn btn-sm">Manage</a>
+                        </div>
+                    </div>
+
+                    <?php if (empty($categorySummary)): ?>
+                        <div class="card-body text-secondary small">
+                            No categories configured yet.
+                        </div>
+                    <?php else: ?>
+                        <div class="table-responsive">
+                            <table class="table table-vcenter table-hover card-table">
+                                <thead>
+                                    <tr>
+                                        <th>Category</th>
+                                        <th class="text-end">Items</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($categorySummary as $cat): ?>
+                                        <tr>
+                                            <td>
+                                                <a href="equipment.php?category_id=<?= (int) $cat['id'] ?>"
+                                                   class="text-reset fw-medium text-decoration-none">
+                                                    <?= e((string) $cat['name']) ?>
+                                                </a>
+                                            </td>
+                                            <td class="text-end">
+                                                <span class="badge bg-blue-lt">
+                                                    <?= (int) $cat['item_count'] ?>
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    <?php endif; ?>
+                </div>
             </div>
         </div>
     </div>

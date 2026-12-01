@@ -7,58 +7,58 @@
 
 ## 1. Current Milestone
 
-- **Active Milestone:** **MILESTONE 0 — Stabilization & Live Runtime Verification: COMPLETED** *(with two non-code environment/hardware items noted under Remaining Blockers)*.
-- **Next Recommended Milestone:** **MILESTONE 1 — Core Inventory Enhancements** *(if expanding to the institutional platform)* **OR** **MILESTONE 5 — Quality Assurance & Security Hardening** *(if preserving the original single-administrator project scope)*.
+- **Active Milestone:** **MILESTONE 1 — Tabler UI Frontend Refactoring: COMPLETED**
+- **Completed Milestones:**
+  - **Milestone 0:** Stabilization, Security Hardening & Live Runtime Verification
+  - **Milestone 1:** Tabler UI (`1.0.0-beta20` + Tabler Icons Webfont) Frontend Refactoring
+- **Next Recommended Milestone:** **Core Inventory Enhancements** *(Departments, structured Locations, equipment quantities/availability, soft-archiving)* **OR** **Quality Assurance & Final Hardening** *(if keeping the original single-administrator project scope)*.
 
 ---
 
 ## 2. Environment & Database Status
 
-- **Web Server:** XAMPP Apache 2.4.71 running on port `80` (`httpd.exe -t` -> `Syntax OK`).
-- **Workspace Mapping:** NTFS directory junction `C:\xampp\htdocs\equipment_inventory` -> `C:\Users\DAVE\Desktop\college-equipment-inventory-` (zero duplicate copies; live at `http://localhost/equipment_inventory/`).
-- **Database Server:** XAMPP MariaDB 10.11.19 running on port `3306`.
-- **Database State:** `college_equipment_inventory` imported and verified via PDO (`admins = 1`, `categories = 5`, `equipment_records = 5`).
-- **PHP Runtime:** PHP 8.5.13 (`pdo_mysql`, `mbstring`, `session`, `curl`, `random`, `hash` active). Unsigned `php_openssl.dll` and `php_pdo_sqlite.dll` are blocked by Windows 11 Application Control policy; this does **not** impact MySQL PDO connectivity, `random_bytes()`, or browser-loaded HTTPS CDNs/QRServer images.
+- **Web Server:** XAMPP Apache 2.4.71 running on port `80` (`http://localhost/equipment_inventory/` via NTFS junction `C:\xampp\htdocs\equipment_inventory`).
+- **Database Server:** XAMPP MariaDB 10.11.19 running on port `3306` (`college_equipment_inventory`: `1` admin, `5` categories, `5` equipment items intact).
+- **Frontend Assets:** Self-hosted local **Tabler Core `1.0.0-beta20`** (`assets/vendor/tabler/core/tabler.min.css`, `tabler.min.js`) and **Tabler Icons Webfont** (`assets/vendor/tabler/icons/tabler-icons.min.css` + `.woff2`/`.woff`/`.ttf` fonts) — zero build step, offline-resilient on localhost.
 
 ---
 
-## 3. Feature Status Summary
+## 3. Completed Features (`IMPLEMENTED AND VERIFIED` via Live HTTP + PDO Suites)
 
-### Verified Live via Apache + MariaDB HTTP Suite (`IMPLEMENTED AND VERIFIED`)
-- PDO database connection + optional `CEI_DB_*` env vars & gitignored `config/database.local.php` (`config/database.php`, `config/database.local.example.php`)
-- Apache `.htaccess` protection (root + `config/`, `includes/`, `sql/`, `tests/`) blocking `.git/`, `*.sql`, `*.md`, `*.ps1`, `*.pptx`, internal PHP includes, and directory browsing (`HTTP 403`)
-- Baseline HTTP security headers (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`)
-- Session authentication with login session ID regeneration, CSRF token rotation on login, password-change session ID regeneration + CSRF rotation, and CSRF-protected POST `logout.php` (`HTTP 405` on GET, `HTTP 403` without CSRF)
-- Balanced `<main>...</main>` HTML structure across `login.php` and all 10 protected pages
-- Responsive header/sidebar layout without desktop duplicate navigation links (`d-md-none` on mobile collapse links) and restored `--cei-bg` theme color (`.bg-light` override removed)
-- Shared helper extraction (`includes/helpers.php`: `e()`, `getConditionBadgeClass()`, `escapeLikePattern()`)
-- Synchronized server + client equipment search/filtering (`equipment.php` + `assets/js/app.js`, including category-name matching and automatic reload when clearing/widening `data-server-search`)
-- Client-side `pattern="[A-Za-z0-9\-_]+"` validation on `asset_tag` inputs and password-confirmation match + 72-byte max validation on `profile.php`
-- Consolidated print stylesheet in `assets/css/style.css` (removed duplicate inline `<style media="print">` from `reports.php`)
-- Reversible Equipment CRUD, Category CRUD + `ON DELETE RESTRICT` check, Reports, Profile/Password updates, QRServer PNG generation (`HTTP 200 image/png`), and manual QR tag lookup
+- **Tabler UI Institutional App Shell (`includes/header.php`, `includes/sidebar.php`, `includes/footer.php`):**
+  - `layout-fluid` > `.page` > dark `.navbar-vertical` (`data-bs-theme="dark"`) > top `.navbar` > `<main class="page-wrapper">` > `.page-header` + `.page-body` + `.footer`.
+  - Grouped sidebar navigation (`Overview`, `Inventory Management`, `Analytics & Account`) with accurate active highlighting across all 10 authenticated routes and mobile collapse toggle.
+  - Top horizontal bar displaying administrator avatar initials (`SA`), database-backed full name (`System Administrator`), role badge (`Administrator`), profile shortcut, and CSRF-protected POST logout (plus mobile user dropdown).
+- **Refactored Tabler Pages (100% business logic, PDO, CSRF, and routes preserved):**
+  - Authentication: `login.php` (`.page-center`, `.container-tight`, `.card-md`, `.input-icon`) & POST `logout.php`
+  - Dashboard: `dashboard.php` (KPI `.card-sm` stat cards, `.table-vcenter` recent items & category summary, `.empty` states)
+  - Equipment CRUD: `equipment.php` (filter card, `.table-vcenter .table-hover`, server pagination `.pagination` + live JS filter sync, `#deleteEquipmentModal`), `add_equipment.php`, `view_equipment.php` (`.datagrid`, printable QRServer label, `#deleteEquipmentModal`), `edit_equipment.php`, `delete_equipment.php` (`.card-status-top bg-danger`, `.datagrid`)
+  - Categories: `categories.php` (split form/table layout, `.table-vcenter`, `#deleteCategoryModal` with in-use item warning)
+  - Reports: `reports.php` (`.subheader` KPI cards, Chart.js doughnut & bar charts in Tabler palette, `.progress-xs` grouped tables, Needs Repair list, print layout)
+  - QR Scanner: `scan_qr.php` (`html5-qrcode` camera card + manual lookup card + `.card-status-top bg-green` `.datagrid` result)
+  - Profile: `profile.php` (`.avatar-xl`, `.datagrid`, profile edit syncing session full name, password change with session/CSRF rotation & client-side match check)
 
 ### In Progress
-- None (Milestone 0 stabilization complete).
+- None.
 
 ### Pending (Future Milestones)
-- Interactive Chrome DevTools visual walkthrough & physical webcam QR scan test (see Remaining Blockers)
-- Login rate-limiting & CDN SRI hashes (Milestone 5)
-- Presentation placeholder completion (Milestone 6)
-- Optional institutional modules: Departments/Locations/Quantities/Archiving (Milestone 1), Borrowing & Returns (Milestone 2), Multi-role RBAC/Maintenance/Audit Logs (Milestone 3), Filtered/CSV Reports (Milestone 4)
+- Interactive Chrome DevTools visual walkthrough & physical webcam QR scan test (see Blockers)
+- Optional institutional expansion modules (Departments/Locations/Quantities/Archiving, Borrowing & Returns, Multi-role RBAC/Maintenance/Audit Logs, Filtered/CSV Reports)
+- Login rate-limiting & remaining external script (`Chart.js`, `html5-qrcode`) SRI/local hosting
+- Presentation placeholder completion (`Create-Presentation.ps1`, `PRESENTATION_AND_DEMONSTRATION_GUIDE.md`)
 
 ---
 
 ## 4. Latest Verified Test Results (2026-12-02)
 
-| Test Category | Method / Tool | Status | Details |
+| Test Category | Tool / Suite | Status | Result |
 |---|---|---|---|
-| PHP syntax lint (all 22 `.php` files) | `C:\xampp\php\php.exe -l` | **PASSED** | 22/22 files, 0 syntax errors |
-| JavaScript syntax check | `node --check assets/js/app.js` | **PASSED** | Exit code 0 |
-| Apache config validation | `C:\xampp\apache\bin\httpd.exe -t` | **PASSED** | `Syntax OK` |
-| Automated Live HTTP/DB/Security/CRUD Suite | `tests/verify_milestone0.php` against `http://localhost/equipment_inventory` | **PASSED** | **64/64 assertions passed, 0 failed** (DB counts, 14 `.htaccess` 403 blocks, 10 auth redirects, balanced `<main>` on 11 pages, security headers, SQLi rejection, session & CSRF rotation, POST logout, Equipment CRUD, Category FK block, QR lookup, Reports, Profile & Password change) |
-| QRServer API reachability | `curl.exe -I` (`api.qrserver.com`) | **PASSED** | `HTTP/1.1 200 OK`, `Content-Type: image/png` |
-| Automated Chrome DevTools UI walkthrough | `browser` subagent (`chrome_devtools` MCP) | **BLOCKED** | Chrome remote debugging not active (`DevToolsActivePort` missing in default Chrome profile). Application is live at `http://localhost/equipment_inventory/` for manual browser inspection or once remote debugging is enabled in `chrome://inspect/#remote-debugging`. |
-| Physical webcam QR decoding | Browser camera + `html5-qrcode` | **NOT TESTED** | Pending active browser session, user camera permission, and physical webcam hardware. |
+| PHP syntax check (all 23 `.php` files) | `C:\xampp\php\php.exe -l` | **PASSED** | `23/23` passed (`0` errors) |
+| JavaScript syntax check | `node --check assets/js/app.js` | **PASSED** | Exit code `0` |
+| Milestone 1 Tabler UI Verification | `tests/verify_milestone1.php` | **PASSED** | **`29/29` passed, `0` failed** (local Tabler CSS/JS/fonts HTTP 200, DOM sibling order, grouped dark sidebar, active route highlighting on all 10 pages, top navbar avatar/name/role/logout, modals, pagination, datagrids, `35` internal links HTTP 200, `7` POST actions valid) |
+| Milestone 0 Security & CRUD Regression | `tests/verify_milestone0.php` | **PASSED** | **`64/64` passed, `0` failed** (`.htaccess` 403 blocks, security headers, auth redirects, SQLi block, CSRF 403, GET logout 405, reversible Equipment & Category CRUD, QR lookup, Reports, Profile/Password rotation) |
+| Automated Chrome DevTools UI inspection | `browser` subagent (`chrome_devtools` MCP) | **BLOCKED** | `DevToolsActivePort` not present in local Chrome (`chrome://inspect/#remote-debugging` not enabled). App is live at `http://localhost/equipment_inventory/`. |
+| Physical webcam QR scanning | Browser camera + `html5-qrcode` | **NOT TESTED** | Requires active browser window, user camera permission, and webcam hardware. |
 
 ---
 
@@ -66,8 +66,8 @@
 
 | ID | Severity | Status | Description |
 |---|---|---|---|
-| BLK-01 | Environment | **Blocked** | Automated Chrome DevTools attachment requires enabling remote debugging (`chrome://inspect/#remote-debugging`) in Google Chrome. |
-| BLK-02 | Hardware | **Not Tested** | Physical webcam QR code scanning remains to be confirmed on the final presentation device. |
-| ENV-01 | Low | **Documented** | Windows 11 Application Control blocks unsigned `C:\xampp\php\ext\php_openssl.dll` and `php_pdo_sqlite.dll` (no OS policy was modified). Does not block any current PHP/MySQL/browser feature; would only affect future server-side PHP HTTPS cURL calls. |
-| SEC-01 | Medium | **Deferred (M5)** | Login brute-force throttling on `login.php` and SRI `integrity` hashes on Bootstrap Icons / Chart.js / `html5-qrcode` CDNs scheduled for Milestone 5. |
-| DOC-01 | Low | **Deferred (M6)** | Presenter name, college, course, and date placeholders remain in `Create-Presentation.ps1` and `PRESENTATION_AND_DEMONSTRATION_GUIDE.md`. |
+| BLK-01 | Environment | **Blocked** | Chrome remote debugging (`DevToolsActivePort`) is disabled locally, blocking automated Chrome DevTools screenshots/viewport driving. |
+| BLK-02 | Hardware | **Not Tested** | Physical webcam QR code decoding remains pending test on final presentation hardware. |
+| ENV-01 | Low | **Documented** | Windows 11 Application Control blocks unsigned `php_openssl.dll` and `php_pdo_sqlite.dll` in XAMPP PHP CLI (`pdo_mysql` unaffected). |
+| SEC-01 | Medium | **Deferred** | Login rate-limiting (`login.php`) and SRI/local copies for `Chart.js` & `html5-qrcode` CDNs scheduled for QA Hardening milestone. |
+| DOC-01 | Low | **Deferred** | Presenter/course/date placeholders in `Create-Presentation.ps1` and `PRESENTATION_AND_DEMONSTRATION_GUIDE.md`. |

@@ -4,33 +4,34 @@ All notable project milestones, assessments, and implementation changes are reco
 
 ---
 
+## [0.3.0] — 2026-12-02 — Milestone 1: Tabler UI Frontend Refactoring
+
+### Design System & Shared Layout
+- Integrated local **Tabler Core `1.0.0-beta20`** (`assets/vendor/tabler/core/tabler.min.css`, `tabler.min.js`) and **Tabler Icons Webfont** (`assets/vendor/tabler/icons/tabler-icons.min.css` + font files) with zero npm/build tooling and full offline reliability.
+- Refactored `includes/header.php`, `includes/sidebar.php`, `includes/footer.php`, `includes/helpers.php`, and `includes/auth.php`:
+  - Adopted `layout-fluid`, `.page`, dark `.navbar-vertical` (`data-bs-theme="dark"`), and `<main class="page-wrapper">` in exact sibling order for Tabler layout offsets.
+  - Added grouped vertical navigation (`Overview`, `Inventory Management`, `Analytics & Account`) with consistent active route highlighting and mobile collapse menu.
+  - Implemented top navigation bar displaying administrator avatar initials, database-backed full name (`admin_full_name` hydrated on login and synced on profile update), `Administrator` role badge, profile link, and CSRF-protected POST logout (plus mobile user dropdown).
+
+### Page Refactoring & UI Standardization
+- Refactored `login.php` (`.page-center`, `.container-tight`, `.card-md`, `.input-icon`) and `profile.php` (`.avatar-xl`, `.datagrid`, card-footer actions).
+- Refactored `dashboard.php` with Tabler KPI stat cards, `.table-vcenter .table-hover` tables, `.bg-*-lt` tinted badges, and `.empty` states.
+- Refactored `equipment.php`, `add_equipment.php`, `view_equipment.php`, `edit_equipment.php`, and `delete_equipment.php` with `.page-header` / `.page-pretitle` / `.page-title` / `.btn-list`, `.datagrid` detail views, server-side pagination (`.pagination`) synchronized with live JS filtering, and progressive-enhancement Tabler danger confirmation modal (`#deleteEquipmentModal`).
+- Refactored `categories.php` with split form/table cards and Tabler danger confirmation modal (`#deleteCategoryModal` including in-use equipment warning).
+- Refactored `reports.php` (`.subheader` KPI cards, Tabler-colored Chart.js doughnut/bar charts, `.progress-xs` bars, print header) and `scan_qr.php` (`html5-qrcode` scanner card + manual lookup + `.datagrid` match card).
+- Streamlined `assets/css/style.css` and `assets/js/app.js` for Tabler Core `1.0.0-beta20` modals, pagination summary sync, and print layout.
+
+### Verification
+- Added `tests/verify_milestone1.php` (`29/29` passed, including automated crawl of all `35` internal links and `7` POST actions) and re-ran `tests/verify_milestone0.php` (`64/64` passed), `php -l` (`23/23` files passed), and `node --check` (`0` errors).
+
+---
+
 ## [0.2.0] — 2026-12-02 — Milestone 0: Stabilization & Live Runtime Verification
 
-### Environment & Database
-- Verified Apache 2.4.71 (`httpd.exe -t` -> `Syntax OK`) and started XAMPP Apache (port 80) and MariaDB 10.11.19 (port 3306).
-- Linked workspace to `C:\xampp\htdocs\equipment_inventory` via NTFS directory junction (zero duplicate project copies).
-- Imported `sql/database.sql` into MariaDB (`college_equipment_inventory`) and verified baseline records (`1` admin, `5` categories, `5` equipment items).
-- Documented Windows 11 Application Control policy blocking unsigned `php_openssl.dll` and `php_pdo_sqlite.dll` while confirming `pdo_mysql` operates normally.
-
-### Bug Fixes & UI Corrections
-- Fixed malformed HTML on `login.php` by removing the duplicate closing `</main>` tag (`login.php`, `includes/footer.php`).
-- Synchronized server-side and client-side equipment filtering (`equipment.php`, `assets/js/app.js`): added category-name matching to SQL search and automatic debounced server reload when clearing or widening `data-server-search`, `data-server-category`, or `data-server-condition`.
-- Eliminated duplicate desktop navigation links (`includes/header.php`) by hiding mobile collapse nav items at `>= md` where `includes/sidebar.php` is visible.
-- Removed `.bg-light` override on `<body>` (`includes/header.php`) so custom `--cei-bg` applies consistently.
-- Consolidated duplicate `<style media="print">` from `reports.php` into `assets/css/style.css`.
-- Added client-side `pattern="[A-Za-z0-9\-_]+"` validation on `asset_tag` inputs (`add_equipment.php`, `edit_equipment.php`, `scan_qr.php`) and client-side password-confirmation match + 72-character max validation (`profile.php`, `assets/js/app.js`).
-- Extracted duplicated helpers (`e()`, `getConditionBadgeClass()`, `escapeLikePattern()`) into `includes/helpers.php`.
-
-### Security Hardening
-- Added root `.htaccess` and directory `.htaccess` guards (`config/`, `includes/`, `sql/`, `tests/`) plus PHP direct-execution guards, returning HTTP 403 for sensitive files/directories and disabling directory listing (`Options -Indexes`).
-- Added HTTP security headers (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`) in `.htaccess` and `includes/auth.php`.
-- Converted `logout.php` to CSRF-protected POST (`HTTP 405` on GET; updated navbar and sidebar logout controls to POST forms).
-- Added CSRF token rotation on login and session ID regeneration + CSRF rotation on password change (`includes/auth.php`, `profile.php`).
-- Added `CEI_DB_*` environment variable and gitignored `config/database.local.php` override support (`config/database.php`, `config/database.local.example.php`, `.gitignore`).
-
-### Verification & Documentation
-- Added CLI verification suite `tests/verify_milestone0.php`: **64/64** live HTTP/PDO/Auth/CSRF/CRUD/`.htaccess` checks passed; **22/22** PHP syntax checks passed; JS syntax check passed; QRServer API verified (`HTTP 200 image/png`).
-- Updated `CURRENT_STATUS.md`, `DEVELOPMENT_ROADMAP.md`, `SECURITY_ASSESSMENT.md`, and `CHANGELOG.md` (completed initial Phase 1–9 assessment baseline earlier on 2026-12-02).
+### Environment, Bug Fixes & Security Hardening
+- Started XAMPP Apache 2.4.71 & MariaDB 10.11.19, linked `C:\xampp\htdocs\equipment_inventory` via NTFS junction, and imported `sql/database.sql`.
+- Fixed `login.php` duplicate `</main>`, synchronized `equipment.php` + `assets/js/app.js` search/filters, added client-side `asset_tag` pattern & password-match validation, and extracted `includes/helpers.php`.
+- Added `.htaccess` sensitive-file/directory `HTTP 403` blocks, HTTP security headers, CSRF-protected POST `logout.php`, login/password session & CSRF rotation, and `CEI_DB_*` / `config/database.local.php` override support.
 
 ---
 

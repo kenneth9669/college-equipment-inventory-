@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Equipment Inventory Reports & Statistics Page
+ * Equipment Inventory Reports & Statistics Page (Tabler UI)
  *
  * File: reports.php
  * Displays overall inventory counts, condition monitoring charts,
@@ -11,6 +11,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/helpers.php';
 requireAdminLogin();
 
 require_once __DIR__ . '/config/database.php';
@@ -102,285 +103,307 @@ require_once __DIR__ . '/includes/header.php';
 require_once __DIR__ . '/includes/sidebar.php';
 ?>
 
-<!-- Print-only header -->
-<div class="d-none d-print-block mb-4 pb-2 border-bottom">
-    <h1 class="h4 fw-bold mb-1">College Equipment Inventory Management System — Summary Report</h1>
-    <div class="small text-muted">
-        Generated on <?= e($generatedAt) ?> by <?= e($adminUsername) ?>
-    </div>
-</div>
-
-<div class="page-header no-print">
-    <div>
-        <h1 class="page-title">Inventory Reports &amp; Statistics</h1>
-        <p class="text-muted small mb-0">
-            Summary of equipment counts, condition monitoring, categories, and locations
-        </p>
-    </div>
-    <div class="d-flex flex-wrap gap-2">
-        <button type="button" id="printReportBtn" class="btn btn-primary btn-action">
-            <i class="bi bi-printer" aria-hidden="true"></i>
-            <span>Print Report</span>
-        </button>
-        <a href="equipment.php" class="btn btn-outline-secondary btn-action">
-            <i class="bi bi-box-seam" aria-hidden="true"></i>
-            <span>View All Equipment</span>
-        </a>
-    </div>
-</div>
-
-<?php if ($reportError !== ''): ?>
-    <div class="alert alert-danger" role="alert">
-        <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
-        <?= e($reportError) ?>
-    </div>
-<?php endif; ?>
-
-<!-- Top KPI Summary Cards -->
-<div class="row g-3 mb-4">
-    <div class="col-6 col-md-4 col-xl">
-        <div class="card stat-card h-100">
-            <div class="card-body">
-                <div class="stat-label mb-1">Total Equipment</div>
-                <div class="stat-value"><?= $summary['total_equipment'] ?></div>
+<div class="page-header d-print-none no-print">
+    <div class="container-xl">
+        <div class="row g-2 align-items-center">
+            <div class="col">
+                <div class="page-pretitle">Analytics &amp; Summary</div>
+                <h2 class="page-title">Inventory Reports &amp; Statistics</h2>
             </div>
-        </div>
-    </div>
-
-    <div class="col-6 col-md-4 col-xl">
-        <div class="card stat-card h-100">
-            <div class="card-body">
-                <div class="stat-label mb-1">Total Categories</div>
-                <div class="stat-value text-primary"><?= $summary['total_categories'] ?></div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-6 col-md-4 col-xl">
-        <div class="card stat-card h-100">
-            <div class="card-body">
-                <div class="stat-label mb-1">Good Condition</div>
-                <div class="stat-value text-success"><?= $summary['good_count'] ?></div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-6 col-md-6 col-xl">
-        <div class="card stat-card h-100">
-            <div class="card-body">
-                <div class="stat-label mb-1">Fair Condition</div>
-                <div class="stat-value text-warning-emphasis"><?= $summary['fair_count'] ?></div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-12 col-md-6 col-xl">
-        <div class="card stat-card h-100">
-            <div class="card-body">
-                <div class="stat-label mb-1">Needs Repair</div>
-                <div class="stat-value text-danger"><?= $summary['repair_count'] ?></div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Responsive Charts Row -->
-<div class="row g-4 mb-4">
-    <div class="col-12 col-lg-5">
-        <div class="card h-100">
-            <div class="card-header">
-                <i class="bi bi-pie-chart text-primary me-2" aria-hidden="true"></i>
-                Equipment by Condition
-            </div>
-            <div class="card-body d-flex flex-column align-items-center justify-content-center">
-                <div class="w-100" style="max-width: 300px; height: 240px;">
-                    <canvas id="conditionChart" aria-label="Equipment condition distribution chart"></canvas>
+            <div class="col-auto ms-auto d-print-none">
+                <div class="btn-list">
+                    <a href="equipment.php" class="btn">
+                        <i class="ti ti-packages icon me-1" aria-hidden="true"></i>
+                        View All Equipment
+                    </a>
+                    <button type="button" id="printReportBtn" class="btn btn-primary">
+                        <i class="ti ti-printer icon me-1" aria-hidden="true"></i>
+                        Print Report
+                    </button>
                 </div>
-                <p id="conditionChartFallback" class="text-muted small d-none mt-2 mb-0">
-                    Chart preview unavailable offline. See summary cards above.
-                </p>
             </div>
         </div>
     </div>
+</div>
 
-    <div class="col-12 col-lg-7">
-        <div class="card h-100">
-            <div class="card-header">
-                <i class="bi bi-bar-chart text-primary me-2" aria-hidden="true"></i>
-                Equipment by Category
+<div class="page-body">
+    <div class="container-xl">
+        <!-- Print-only header -->
+        <div class="d-none d-print-block mb-4 pb-2 border-bottom">
+            <h1 class="h2 fw-bold mb-1">College Equipment Inventory Management System &mdash; Summary Report</h1>
+            <div class="small text-secondary">
+                Generated on <?= e($generatedAt) ?> by <?= e($adminFullName !== '' ? $adminFullName : $adminUsername) ?>
             </div>
-            <div class="card-body d-flex flex-column justify-content-center">
-                <div class="w-100" style="height: 240px;">
-                    <canvas id="categoryChart" aria-label="Equipment category distribution chart"></canvas>
+        </div>
+
+        <?php if ($reportError !== ''): ?>
+            <div class="alert alert-danger mb-3" role="alert">
+                <div class="d-flex align-items-center">
+                    <i class="ti ti-alert-triangle icon alert-icon" aria-hidden="true"></i>
+                    <div><?= e($reportError) ?></div>
                 </div>
-                <p id="categoryChartFallback" class="text-muted small d-none mt-2 mb-0">
-                    Chart preview unavailable offline. See the category table below.
-                </p>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Grouped Tables Row -->
-<div class="row g-4 mb-4">
-    <!-- Grouped by Category -->
-    <div class="col-12 col-lg-6">
-        <div class="card h-100">
-            <div class="card-header">
-                <i class="bi bi-tags text-primary me-2" aria-hidden="true"></i>
-                Equipment Grouped by Category
-            </div>
-            <div class="card-body p-0">
-                <?php if (empty($byCategory)): ?>
-                    <div class="p-4 text-center text-muted">No categories available.</div>
-                <?php else: ?>
-                    <div class="table-responsive">
-                        <table class="table table-hover table-equipment">
-                            <thead>
-                                <tr>
-                                    <th>Category</th>
-                                    <th class="text-center">Total</th>
-                                    <th class="text-center">Good</th>
-                                    <th class="text-center">Fair</th>
-                                    <th class="text-center">Repair</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php foreach ($byCategory as $cat): ?>
-                                    <?php
-                                    $pct = $summary['total_equipment'] > 0
-                                        ? round(((int) $cat['total_items'] / $summary['total_equipment']) * 100)
-                                        : 0;
-                                    ?>
-                                    <tr>
-                                        <td>
-                                            <div class="fw-medium"><?= e((string) $cat['name']) ?></div>
-                                            <div class="progress mt-1" style="height: 5px;" aria-hidden="true">
-                                                <div class="progress-bar bg-primary" style="width: <?= $pct ?>%;"></div>
-                                            </div>
-                                        </td>
-                                        <td class="text-center fw-bold"><?= (int) $cat['total_items'] ?></td>
-                                        <td class="text-center text-success"><?= (int) $cat['good_items'] ?></td>
-                                        <td class="text-center text-warning-emphasis"><?= (int) $cat['fair_items'] ?></td>
-                                        <td class="text-center text-danger"><?= (int) $cat['repair_items'] ?></td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                <?php endif; ?>
-            </div>
-        </div>
-    </div>
-
-    <!-- Grouped by Location -->
-    <div class="col-12 col-lg-6">
-        <div class="card h-100">
-            <div class="card-header">
-                <i class="bi bi-geo-alt text-primary me-2" aria-hidden="true"></i>
-                Equipment Grouped by Location
-            </div>
-            <div class="card-body p-0">
-                <?php if (empty($byLocation)): ?>
-                    <div class="p-4 text-center text-muted">No equipment locations recorded yet.</div>
-                <?php else: ?>
-                    <div class="table-responsive">
-                        <table class="table table-hover table-equipment">
-                            <thead>
-                                <tr>
-                                    <th>Location</th>
-                                    <th class="text-center">Total</th>
-                                    <th class="text-center">Good</th>
-                                    <th class="text-center">Fair</th>
-                                    <th class="text-center">Repair</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php foreach ($byLocation as $loc): ?>
-                                    <?php
-                                    $pct = $summary['total_equipment'] > 0
-                                        ? round(((int) $loc['total_items'] / $summary['total_equipment']) * 100)
-                                        : 0;
-                                    ?>
-                                    <tr>
-                                        <td>
-                                            <div class="fw-medium"><?= e((string) $loc['location']) ?></div>
-                                            <div class="progress mt-1" style="height: 5px;" aria-hidden="true">
-                                                <div class="progress-bar bg-info" style="width: <?= $pct ?>%;"></div>
-                                            </div>
-                                        </td>
-                                        <td class="text-center fw-bold"><?= (int) $loc['total_items'] ?></td>
-                                        <td class="text-center text-success"><?= (int) $loc['good_items'] ?></td>
-                                        <td class="text-center text-warning-emphasis"><?= (int) $loc['fair_items'] ?></td>
-                                        <td class="text-center text-danger"><?= (int) $loc['repair_items'] ?></td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                <?php endif; ?>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Equipment Needing Repair -->
-<div class="card">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <span>
-            <i class="bi bi-tools text-danger me-2" aria-hidden="true"></i>
-            Equipment Needing Repair
-        </span>
-        <span class="badge bg-danger-subtle text-danger rounded-pill">
-            <?= count($repairItems) ?> item<?= count($repairItems) === 1 ? '' : 's' ?>
-        </span>
-    </div>
-    <div class="card-body p-0">
-        <?php if (empty($repairItems)): ?>
-            <div class="p-4 text-center text-muted">
-                <i class="bi bi-check-circle text-success fs-3 d-block mb-1" aria-hidden="true"></i>
-                No equipment items currently marked as <strong>Needs Repair</strong>.
-            </div>
-        <?php else: ?>
-            <div class="table-responsive">
-                <table class="table table-hover table-equipment">
-                    <thead>
-                        <tr>
-                            <th>Asset Tag</th>
-                            <th>Equipment Name</th>
-                            <th>Category</th>
-                            <th>Location</th>
-                            <th>Notes</th>
-                            <th class="text-end no-print">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($repairItems as $item): ?>
-                            <tr>
-                                <td>
-                                    <span class="asset-tag-pill"><?= e((string) $item['asset_tag']) ?></span>
-                                </td>
-                                <td class="fw-medium"><?= e((string) $item['name']) ?></td>
-                                <td><?= e((string) $item['category_name']) ?></td>
-                                <td><?= e((string) $item['location']) ?></td>
-                                <td class="text-muted small">
-                                    <?= $item['notes'] !== null && $item['notes'] !== ''
-                                        ? e((string) $item['notes'])
-                                        : '<span class="fst-italic">No notes</span>' ?>
-                                </td>
-                                <td class="text-end no-print">
-                                    <a href="view_equipment.php?id=<?= (int) $item['id'] ?>"
-                                       class="btn btn-sm btn-outline-primary btn-action">
-                                        <i class="bi bi-eye" aria-hidden="true"></i>
-                                        <span>View</span>
-                                    </a>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
             </div>
         <?php endif; ?>
+
+        <!-- Top KPI Summary Cards -->
+        <div class="row row-deck row-cards mb-3">
+            <div class="col-6 col-md-4 col-xl">
+                <div class="card stat-card">
+                    <div class="card-body">
+                        <div class="subheader">Total Equipment</div>
+                        <div class="h1 mb-0 mt-1"><?= $summary['total_equipment'] ?></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-6 col-md-4 col-xl">
+                <div class="card stat-card">
+                    <div class="card-body">
+                        <div class="subheader">Categories</div>
+                        <div class="h1 mb-0 mt-1 text-blue"><?= $summary['total_categories'] ?></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-6 col-md-4 col-xl">
+                <div class="card stat-card">
+                    <div class="card-body">
+                        <div class="subheader">Good Condition</div>
+                        <div class="h1 mb-0 mt-1 text-green"><?= $summary['good_count'] ?></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-6 col-md-6 col-xl">
+                <div class="card stat-card">
+                    <div class="card-body">
+                        <div class="subheader">Fair Condition</div>
+                        <div class="h1 mb-0 mt-1 text-yellow"><?= $summary['fair_count'] ?></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6 col-xl">
+                <div class="card stat-card">
+                    <div class="card-body">
+                        <div class="subheader">Needs Repair</div>
+                        <div class="h1 mb-0 mt-1 text-red"><?= $summary['repair_count'] ?></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Responsive Charts Row -->
+        <div class="row row-cards mb-3">
+            <div class="col-12 col-lg-5">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="ti ti-chart-donut icon me-2 text-primary" aria-hidden="true"></i>
+                            Equipment by Condition
+                        </h3>
+                    </div>
+                    <div class="card-body d-flex flex-column align-items-center justify-content-center">
+                        <div class="w-100" style="max-width: 300px; height: 240px;">
+                            <canvas id="conditionChart" aria-label="Equipment condition distribution chart"></canvas>
+                        </div>
+                        <p id="conditionChartFallback" class="text-secondary small d-none mt-2 mb-0">
+                            Chart preview unavailable offline. See summary cards above.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-7">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="ti ti-chart-bar icon me-2 text-primary" aria-hidden="true"></i>
+                            Equipment by Category
+                        </h3>
+                    </div>
+                    <div class="card-body d-flex flex-column justify-content-center">
+                        <div class="w-100" style="height: 240px;">
+                            <canvas id="categoryChart" aria-label="Equipment category distribution chart"></canvas>
+                        </div>
+                        <p id="categoryChartFallback" class="text-secondary small d-none mt-2 mb-0">
+                            Chart preview unavailable offline. See the category table below.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Grouped Tables Row -->
+        <div class="row row-cards mb-3">
+            <!-- Grouped by Category -->
+            <div class="col-12 col-lg-6">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="ti ti-category icon me-2 text-primary" aria-hidden="true"></i>
+                            Equipment Grouped by Category
+                        </h3>
+                    </div>
+                    <?php if (empty($byCategory)): ?>
+                        <div class="card-body text-center text-secondary">No categories available.</div>
+                    <?php else: ?>
+                        <div class="table-responsive">
+                            <table class="table table-vcenter table-hover card-table">
+                                <thead>
+                                    <tr>
+                                        <th>Category</th>
+                                        <th class="text-center">Total</th>
+                                        <th class="text-center">Good</th>
+                                        <th class="text-center">Fair</th>
+                                        <th class="text-center">Repair</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($byCategory as $cat): ?>
+                                        <?php
+                                        $pct = $summary['total_equipment'] > 0
+                                            ? round(((int) $cat['total_items'] / $summary['total_equipment']) * 100)
+                                            : 0;
+                                        ?>
+                                        <tr>
+                                            <td>
+                                                <div class="fw-medium"><?= e((string) $cat['name']) ?></div>
+                                                <div class="progress progress-xs mt-1" aria-hidden="true">
+                                                    <div class="progress-bar bg-primary" style="width: <?= $pct ?>%;"></div>
+                                                </div>
+                                            </td>
+                                            <td class="text-center fw-bold"><?= (int) $cat['total_items'] ?></td>
+                                            <td class="text-center text-green"><?= (int) $cat['good_items'] ?></td>
+                                            <td class="text-center text-yellow"><?= (int) $cat['fair_items'] ?></td>
+                                            <td class="text-center text-red"><?= (int) $cat['repair_items'] ?></td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+
+            <!-- Grouped by Location -->
+            <div class="col-12 col-lg-6">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="ti ti-map-pin icon me-2 text-primary" aria-hidden="true"></i>
+                            Equipment Grouped by Location
+                        </h3>
+                    </div>
+                    <?php if (empty($byLocation)): ?>
+                        <div class="card-body text-center text-secondary">No equipment locations recorded yet.</div>
+                    <?php else: ?>
+                        <div class="table-responsive">
+                            <table class="table table-vcenter table-hover card-table">
+                                <thead>
+                                    <tr>
+                                        <th>Location</th>
+                                        <th class="text-center">Total</th>
+                                        <th class="text-center">Good</th>
+                                        <th class="text-center">Fair</th>
+                                        <th class="text-center">Repair</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($byLocation as $loc): ?>
+                                        <?php
+                                        $pct = $summary['total_equipment'] > 0
+                                            ? round(((int) $loc['total_items'] / $summary['total_equipment']) * 100)
+                                            : 0;
+                                        ?>
+                                        <tr>
+                                            <td>
+                                                <div class="fw-medium"><?= e((string) $loc['location']) ?></div>
+                                                <div class="progress progress-xs mt-1" aria-hidden="true">
+                                                    <div class="progress-bar bg-azure" style="width: <?= $pct ?>%;"></div>
+                                                </div>
+                                            </td>
+                                            <td class="text-center fw-bold"><?= (int) $loc['total_items'] ?></td>
+                                            <td class="text-center text-green"><?= (int) $loc['good_items'] ?></td>
+                                            <td class="text-center text-yellow"><?= (int) $loc['fair_items'] ?></td>
+                                            <td class="text-center text-red"><?= (int) $loc['repair_items'] ?></td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+
+        <!-- Equipment Needing Repair -->
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">
+                    <i class="ti ti-tool icon me-2 text-danger" aria-hidden="true"></i>
+                    Equipment Needing Repair
+                </h3>
+                <div class="card-actions">
+                    <span class="badge bg-red-lt">
+                        <?= count($repairItems) ?> item<?= count($repairItems) === 1 ? '' : 's' ?>
+                    </span>
+                </div>
+            </div>
+
+            <?php if (empty($repairItems)): ?>
+                <div class="card-body">
+                    <div class="empty py-4">
+                        <div class="empty-icon text-green">
+                            <i class="ti ti-circle-check icon" aria-hidden="true"></i>
+                        </div>
+                        <p class="empty-title">All equipment operational</p>
+                        <p class="empty-subtitle text-secondary">
+                            No equipment items are currently marked as <strong>Needs Repair</strong>.
+                        </p>
+                    </div>
+                </div>
+            <?php else: ?>
+                <div class="table-responsive">
+                    <table class="table table-vcenter table-hover card-table">
+                        <thead>
+                            <tr>
+                                <th>Asset Tag</th>
+                                <th>Equipment Name</th>
+                                <th>Category</th>
+                                <th>Location</th>
+                                <th>Notes</th>
+                                <th class="w-1 text-end d-print-none no-print">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($repairItems as $item): ?>
+                                <tr>
+                                    <td>
+                                        <span class="asset-tag-pill"><?= e((string) $item['asset_tag']) ?></span>
+                                    </td>
+                                    <td class="fw-medium"><?= e((string) $item['name']) ?></td>
+                                    <td class="text-secondary"><?= e((string) $item['category_name']) ?></td>
+                                    <td class="text-secondary"><?= e((string) $item['location']) ?></td>
+                                    <td class="text-secondary small">
+                                        <?= $item['notes'] !== null && $item['notes'] !== ''
+                                            ? e((string) $item['notes'])
+                                            : '<span class="fst-italic">No notes</span>' ?>
+                                    </td>
+                                    <td class="text-end d-print-none no-print">
+                                        <a href="view_equipment.php?id=<?= (int) $item['id'] ?>"
+                                           class="btn btn-sm">
+                                            <i class="ti ti-eye icon me-1" aria-hidden="true"></i>
+                                            View
+                                        </a>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+        </div>
     </div>
 </div>
 
@@ -419,7 +442,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <?= $summary['fair_count'] ?>,
                         <?= $summary['repair_count'] ?>
                     ],
-                    backgroundColor: ['#198754', '#ffc107', '#dc3545'],
+                    backgroundColor: ['#2fb344', '#f59f00', '#d63939'],
                     borderWidth: 2,
                     borderColor: '#ffffff'
                 }]
@@ -443,8 +466,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 datasets: [{
                     label: 'Equipment Count',
                     data: <?= json_encode($categoryCounts, $jsonFlags) ?>,
-                    backgroundColor: '#0d6efd',
-                    borderRadius: 6
+                    backgroundColor: '#206bc4',
+                    borderRadius: 4
                 }]
             },
             options: {
