@@ -8,7 +8,7 @@ All notable project milestones, assessments, and implementation changes are reco
 
 ### Database Migration & Multi-Role Accounts
 - Saved pre-migration backup (`sql/backups/pre_milestone3_backup.sql`, gitignored) and applied idempotent migration `sql/migrations/002_milestone3_borrowing_returns.sql` (also synchronized in `sql/database.sql`).
-- Extended `admins` with `role` (`Administrator`, `Staff`, `Student`), `department_id`, `id_number`, and `is_active`, preserving the primary `admin` account and seeding `staff` (`Staff@123`) and `student` (`Student@123`) test accounts.
+- Extended `admins` with `role` (`Administrator`, `Staff`, `Student`), `department_id`, `id_number`, and `is_active`, preserving the primary `admin` account and seeding `staff` and `student` test accounts (rotate initial passwords via `profile.php` before non-local deployment).
 - Added `borrowing_requests`, `borrowing_releases`, and `borrowing_returns` tables with foreign keys, indexes, quantity/date `CHECK` constraints, and audit timestamps.
 
 ### Authentication, RBAC & Helpers
