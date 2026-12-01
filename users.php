@@ -563,9 +563,11 @@ require_once __DIR__ . '/includes/sidebar.php';
                             <?php endforeach; ?>
                         </select>
                     </div>
-                    <div class="col-md-2 d-flex gap-2">
-                        <button type="submit" class="btn btn-primary w-100">Filter</button>
-                        <a href="users.php" class="btn btn-outline-secondary">Reset</a>
+                    <div class="col-12 col-md-2">
+                        <div class="filter-actions">
+                            <button type="submit" class="btn btn-primary">Filter</button>
+                            <a href="users.php" class="btn btn-outline-secondary">Reset</a>
+                        </div>
                     </div>
                 </form>
             </div>
@@ -654,7 +656,7 @@ require_once __DIR__ . '/includes/sidebar.php';
                                         <?php endif; ?>
                                     </td>
                                     <td class="text-end">
-                                        <div class="btn-list justify-content-end flex-nowrap">
+                                        <div class="btn-list table-action-list">
                                             <button type="button"
                                                     class="btn btn-sm btn-outline-primary"
                                                     data-bs-toggle="modal"
@@ -665,31 +667,27 @@ require_once __DIR__ . '/includes/sidebar.php';
                                                     data-email="<?= e((string) ($u['email'] ?? '')) ?>"
                                                     data-role="<?= e((string) $u['role']) ?>"
                                                     data-department-id="<?= (int) ($u['department_id'] ?? 0) ?>"
-                                                    data-id-number="<?= e((string) ($u['id_number'] ?? '')) ?>">
-                                                <i class="ti ti-edit icon" aria-hidden="true"></i>
-                                                Edit
-                                            </button>
+                                                    data-id-number="<?= e((string) ($u['id_number'] ?? '')) ?>">Edit</button>
 
-                                            <form method="post" action="users.php" class="d-inline"
+                                            <form method="post" action="users.php" class="d-inline m-0"
                                                   onsubmit="return confirm('Generate a new temporary password for <?= e((string) $u['username']) ?>? They will be required to change it on next login.');">
                                                 <?= csrfField() ?>
                                                 <input type="hidden" name="action" value="reset_password">
                                                 <input type="hidden" name="user_id" value="<?= $uid ?>">
-                                                <button type="submit" class="btn btn-sm btn-outline-warning">
-                                                    <i class="ti ti-key icon" aria-hidden="true"></i>
-                                                    Reset Password
-                                                </button>
+                                                <button type="submit" class="btn btn-sm btn-outline-warning">Reset Password</button>
                                             </form>
 
                                             <?php if (!$isSelf): ?>
-                                                <form method="post" action="users.php" class="d-inline"
+                                                <form method="post" action="users.php" class="d-inline m-0"
                                                       onsubmit="return confirm('<?= $isActive ? 'Deactivate' : 'Activate' ?> account @<?= e((string) $u['username']) ?>?');">
                                                     <?= csrfField() ?>
                                                     <input type="hidden" name="action" value="toggle_active">
                                                     <input type="hidden" name="user_id" value="<?= $uid ?>">
                                                     <input type="hidden" name="target_active" value="<?= $isActive ? '0' : '1' ?>">
                                                     <button type="submit" class="btn btn-sm <?= $isActive ? 'btn-outline-danger' : 'btn-outline-success' ?>">
-                                                        <i class="ti ti-<?= $isActive ? 'user-off' : 'user-check' ?> icon" aria-hidden="true"></i>
+                                                        <?php if (!$isActive): ?>
+                                                            <i class="ti ti-user-check icon" aria-hidden="true"></i>
+                                                        <?php endif; ?>
                                                         <?= $isActive ? 'Deactivate' : 'Activate' ?>
                                                     </button>
                                                 </form>

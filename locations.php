@@ -487,8 +487,8 @@ require_once __DIR__ . '/includes/sidebar.php';
                                 </div>
 
                                 <div class="col-12 col-sm-3">
-                                    <div class="btn-list flex-nowrap">
-                                        <button type="submit" class="btn btn-primary w-100">Filter</button>
+                                    <div class="filter-actions">
+                                        <button type="submit" class="btn btn-primary">Filter</button>
                                         <a href="locations.php" class="btn">Reset</a>
                                     </div>
                                 </div>
@@ -567,13 +567,10 @@ require_once __DIR__ . '/includes/sidebar.php';
                                                 <?php endif; ?>
                                             </td>
                                             <td class="text-end">
-                                                <div class="btn-list flex-nowrap justify-content-end">
+                                                <div class="btn-list table-action-list">
                                                     <a href="locations.php?edit_id=<?= (int) $loc['id'] ?>"
                                                        class="btn btn-sm"
-                                                       title="Edit location">
-                                                        <i class="ti ti-edit icon me-1" aria-hidden="true"></i>
-                                                        Edit
-                                                    </a>
+                                                       title="Edit location">Edit</a>
 
                                                     <form method="POST"
                                                           action="locations.php"
@@ -588,10 +585,7 @@ require_once __DIR__ . '/includes/sidebar.php';
                                                         <input type="hidden" name="id" value="<?= (int) $loc['id'] ?>">
                                                         <button type="submit"
                                                                 class="btn btn-sm btn-outline-danger"
-                                                                title="Delete location">
-                                                            <i class="ti ti-trash icon me-1" aria-hidden="true"></i>
-                                                            Delete
-                                                        </button>
+                                                                title="Delete location">Delete</button>
                                                     </form>
                                                 </div>
                                             </td>

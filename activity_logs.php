@@ -118,12 +118,12 @@ require_once __DIR__ . '/includes/sidebar.php';
         <div class="card mb-3">
             <div class="card-body">
                 <form method="get" action="activity_logs.php" class="row g-2 align-items-end">
-                    <div class="col-md-3">
+                    <div class="col-12 col-md-6 col-lg-2">
                         <label for="filter-q" class="form-label">Search</label>
                         <input type="text" id="filter-q" name="q" class="form-control"
                                value="<?= e($search) ?>" placeholder="Actor, action, or details">
                     </div>
-                    <div class="col-md-2">
+                    <div class="col-6 col-md-3 col-lg-2">
                         <label for="filter-entity" class="form-label">Entity</label>
                         <select id="filter-entity" name="entity_type" class="form-select">
                             <option value="">All Entities</option>
@@ -134,7 +134,7 @@ require_once __DIR__ . '/includes/sidebar.php';
                             <?php endforeach; ?>
                         </select>
                     </div>
-                    <div class="col-md-2">
+                    <div class="col-6 col-md-3 col-lg-2">
                         <label for="filter-action" class="form-label">Action</label>
                         <select id="filter-action" name="action" class="form-select">
                             <option value="">All Actions</option>
@@ -145,19 +145,19 @@ require_once __DIR__ . '/includes/sidebar.php';
                             <?php endforeach; ?>
                         </select>
                     </div>
-                    <div class="col-md-2">
+                    <div class="col-6 col-md-4 col-lg-2">
                         <label for="filter-from" class="form-label">From Date</label>
                         <input type="date" id="filter-from" name="date_from" class="form-control" value="<?= e($dateFrom) ?>">
                     </div>
-                    <div class="col-md-2">
+                    <div class="col-6 col-md-4 col-lg-2">
                         <label for="filter-to" class="form-label">To Date</label>
                         <input type="date" id="filter-to" name="date_to" class="form-control" value="<?= e($dateTo) ?>">
                     </div>
-                    <div class="col-md-1 d-flex gap-1">
-                        <button type="submit" class="btn btn-primary w-100" title="Apply Filters">Go</button>
-                        <a href="activity_logs.php" class="btn btn-outline-secondary" title="Reset Filters">
-                            <i class="ti ti-refresh icon m-0" aria-hidden="true"></i>
-                        </a>
+                    <div class="col-12 col-md-4 col-lg-2">
+                        <div class="filter-actions">
+                            <button type="submit" class="btn btn-primary" title="Apply Filters">Filter</button>
+                            <a href="activity_logs.php" class="btn btn-outline-secondary" title="Reset Filters">Reset</a>
+                        </div>
                     </div>
                 </form>
             </div>

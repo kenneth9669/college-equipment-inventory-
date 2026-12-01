@@ -197,8 +197,8 @@ require_once __DIR__ . '/includes/sidebar.php';
                         </div>
 
                         <div class="col-12 col-sm-6 col-md-3">
-                            <div class="btn-list flex-nowrap">
-                                <button type="submit" class="btn btn-primary w-100">Filter</button>
+                            <div class="filter-actions">
+                                <button type="submit" class="btn btn-primary">Filter</button>
                                 <a href="my_borrowings.php" class="btn">Reset</a>
                             </div>
                         </div>
@@ -283,7 +283,7 @@ require_once __DIR__ . '/includes/sidebar.php';
                                         </span>
                                     </td>
                                     <td class="text-end">
-                                        <div class="btn-list flex-nowrap justify-content-end">
+                                        <div class="btn-list table-action-list">
                                             <a href="view_borrowing.php?id=<?= (int) $req['id'] ?>" class="btn btn-sm">
                                                 <i class="ti ti-eye icon me-1" aria-hidden="true"></i>
                                                 Details

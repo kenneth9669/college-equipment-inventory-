@@ -180,8 +180,8 @@ require_once __DIR__ . '/includes/sidebar.php';
                         </div>
 
                         <div class="col-12 col-sm-6 col-md-3">
-                            <div class="btn-list flex-nowrap">
-                                <button type="submit" class="btn btn-primary w-100">Filter</button>
+                            <div class="filter-actions">
+                                <button type="submit" class="btn btn-primary">Filter</button>
                                 <a href="borrowing_history.php" class="btn">Reset</a>
                             </div>
                         </div>

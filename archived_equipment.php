@@ -276,8 +276,8 @@ require_once __DIR__ . '/includes/sidebar.php';
                         </div>
 
                         <div class="col-12 col-md-2">
-                            <div class="btn-list flex-nowrap">
-                                <button type="submit" class="btn btn-primary w-100">Filter</button>
+                            <div class="filter-actions">
+                                <button type="submit" class="btn btn-primary">Filter</button>
                                 <a href="archived_equipment.php" class="btn">Reset</a>
                             </div>
                         </div>
@@ -361,12 +361,9 @@ require_once __DIR__ . '/includes/sidebar.php';
                                         <?= e((string) $item['archived_at']) ?>
                                     </td>
                                     <td class="text-end">
-                                        <div class="btn-list flex-nowrap justify-content-end">
+                                        <div class="btn-list table-action-list">
                                             <a href="view_equipment.php?id=<?= (int) $item['id'] ?>"
-                                               class="btn btn-sm">
-                                                <i class="ti ti-eye icon me-1" aria-hidden="true"></i>
-                                                View
-                                            </a>
+                                               class="btn btn-sm">View</a>
 
                                             <form method="POST"
                                                   action="archived_equipment.php"

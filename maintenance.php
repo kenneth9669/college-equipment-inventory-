@@ -435,9 +435,11 @@ require_once __DIR__ . '/includes/sidebar.php';
                             <?php endforeach; ?>
                         </select>
                     </div>
-                    <div class="col-md-2 d-flex gap-2">
-                        <button type="submit" class="btn btn-primary w-100">Filter</button>
-                        <a href="maintenance.php" class="btn btn-outline-secondary">Reset</a>
+                    <div class="col-12 col-md-2">
+                        <div class="filter-actions">
+                            <button type="submit" class="btn btn-primary">Filter</button>
+                            <a href="maintenance.php" class="btn btn-outline-secondary">Reset</a>
+                        </div>
                     </div>
                 </form>
             </div>

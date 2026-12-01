@@ -126,3 +126,45 @@
         max-height: 220px !important;
     }
 }
+
+/* 6. Consistent Button Group, Toolbar & Modal Action Spacing */
+.btn-list {
+    align-items: center;
+}
+
+.btn-list > form {
+    display: inline-flex;
+    margin: 0;
+}
+
+.filter-actions {
+    --tblr-list-gap: 0.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--tblr-list-gap);
+}
+
+.filter-actions > .btn-primary {
+    flex: 1 1 6rem;
+}
+
+.table-action-list {
+    justify-content: flex-end;
+    align-items: center;
+}
+
+@media (min-width: 768px) {
+    .table-action-list {
+        flex-wrap: nowrap;
+    }
+}
+
+.modal-footer .row {
+    --tblr-gutter-x: 0.75rem;
+    --tblr-gutter-y: 0.5rem;
+}
+
+.modal-footer form {
+    margin: 0;
+}

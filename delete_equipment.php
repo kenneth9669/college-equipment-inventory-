@@ -220,22 +220,23 @@ require_once __DIR__ . '/includes/sidebar.php';
                                 </div>
                             </div>
                         </div>
-                        <div class="card-footer d-flex justify-content-end">
-                            <form method="POST"
-                                  action="delete_equipment.php?id=<?= (int) $equipment['id'] ?>"
-                                  class="btn-list m-0">
-                                <?= csrfField() ?>
-                                <input type="hidden" name="id" value="<?= (int) $equipment['id'] ?>">
-
-                                <a href="equipment.php" class="btn">Cancel</a>
-                                <button type="submit"
-                                        class="btn btn-warning"
-                                        data-loading-text="Archiving...">
-                                    <i class="ti ti-archive icon me-1" aria-hidden="true"></i>
-                                    Confirm Archive
-                                </button>
-                            </form>
-                        </div>
+                        <form method="POST"
+                              action="delete_equipment.php?id=<?= (int) $equipment['id'] ?>"
+                              class="m-0">
+                            <?= csrfField() ?>
+                            <input type="hidden" name="id" value="<?= (int) $equipment['id'] ?>">
+                            <div class="card-footer d-flex justify-content-end">
+                                <div class="btn-list">
+                                    <a href="equipment.php" class="btn">Cancel</a>
+                                    <button type="submit"
+                                            class="btn btn-warning"
+                                            data-loading-text="Archiving...">
+                                        <i class="ti ti-archive icon me-1" aria-hidden="true"></i>
+                                        Confirm Archive
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
                     </div>
                 </div>
             </div>

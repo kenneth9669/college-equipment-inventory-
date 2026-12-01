@@ -112,10 +112,7 @@ if (!function_exists('renderTopNavbar')) {
 
                     <form method="POST" action="logout.php" class="d-inline m-0">
                         <?= csrfField() ?>
-                        <button type="submit" class="btn btn-sm btn-outline-danger">
-                            <i class="ti ti-logout icon me-1" aria-hidden="true"></i>
-                            Logout
-                        </button>
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Logout</button>
                     </form>
                 </div>
             </div>

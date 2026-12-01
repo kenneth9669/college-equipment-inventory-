@@ -113,10 +113,7 @@ require_once __DIR__ . '/includes/sidebar.php';
                             </a>
                         <?php endif; ?>
                         <?php if (isStaffOrAdmin()): ?>
-                            <a href="edit_equipment.php?id=<?= (int) $equipment['id'] ?>" class="btn btn-primary">
-                                <i class="ti ti-edit icon me-1" aria-hidden="true"></i>
-                                Edit
-                            </a>
+                            <a href="edit_equipment.php?id=<?= (int) $equipment['id'] ?>" class="btn btn-primary">Edit</a>
                             <?php if ($isArchived): ?>
                                 <form method="POST" action="archived_equipment.php" class="d-inline m-0">
                                     <?= csrfField() ?>
@@ -133,10 +130,7 @@ require_once __DIR__ . '/includes/sidebar.php';
                                    data-delete-equipment
                                    data-equipment-id="<?= (int) $equipment['id'] ?>"
                                    data-equipment-tag="<?= e((string) $equipment['asset_tag']) ?>"
-                                   data-equipment-name="<?= e((string) $equipment['name']) ?>">
-                                    <i class="ti ti-archive icon me-1" aria-hidden="true"></i>
-                                    Archive
-                                </a>
+                                   data-equipment-name="<?= e((string) $equipment['name']) ?>">Archive</a>
                             <?php endif; ?>
                         <?php endif; ?>
                     <?php endif; ?>

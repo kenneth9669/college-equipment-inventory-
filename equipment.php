@@ -360,7 +360,7 @@ require_once __DIR__ . '/includes/sidebar.php';
                             </select>
                         </div>
 
-                        <div class="col-12 d-flex justify-content-between align-items-center pt-1">
+                        <div class="col-12 d-flex flex-wrap justify-content-between align-items-center gap-2 pt-1">
                             <div class="small text-secondary">
                                 <?php if ($conditionFilter !== ''): ?>
                                     Condition filter active:
@@ -498,38 +498,26 @@ require_once __DIR__ . '/includes/sidebar.php';
                                         </div>
                                     </td>
                                     <td class="text-end">
-                                        <div class="btn-list flex-nowrap justify-content-end">
+                                        <div class="btn-list table-action-list">
                                             <a href="view_equipment.php?id=<?= (int) $item['id'] ?>"
                                                class="btn btn-sm"
-                                               title="View details &amp; QR code">
-                                                <i class="ti ti-eye icon me-1" aria-hidden="true"></i>
-                                                View
-                                            </a>
+                                               title="View details &amp; QR code">View</a>
                                             <?php if ($availQty > 0 && $condStatus !== 'Needs Repair'): ?>
                                                 <a href="submit_borrowing.php?equipment_id=<?= (int) $item['id'] ?>"
                                                    class="btn btn-sm btn-outline-primary"
-                                                   title="Submit borrowing request">
-                                                    <i class="ti ti-file-plus icon me-1" aria-hidden="true"></i>
-                                                    Borrow
-                                                </a>
+                                                   title="Submit borrowing request">Borrow</a>
                                             <?php endif; ?>
                                             <?php if (isStaffOrAdmin()): ?>
                                                 <a href="edit_equipment.php?id=<?= (int) $item['id'] ?>"
                                                    class="btn btn-sm"
-                                                   title="Edit equipment">
-                                                    <i class="ti ti-edit icon me-1" aria-hidden="true"></i>
-                                                    Edit
-                                                </a>
+                                                   title="Edit equipment">Edit</a>
                                                 <a href="delete_equipment.php?id=<?= (int) $item['id'] ?>"
                                                    class="btn btn-sm btn-outline-warning"
                                                    data-delete-equipment
                                                    data-equipment-id="<?= (int) $item['id'] ?>"
                                                    data-equipment-tag="<?= e((string) $item['asset_tag']) ?>"
                                                    data-equipment-name="<?= e((string) $item['name']) ?>"
-                                                   title="Archive equipment">
-                                                    <i class="ti ti-archive icon me-1" aria-hidden="true"></i>
-                                                    Archive
-                                                </a>
+                                                   title="Archive equipment">Archive</a>
                                             <?php endif; ?>
                                         </div>
                                     </td>

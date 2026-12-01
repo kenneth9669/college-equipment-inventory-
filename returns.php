@@ -476,7 +476,7 @@ require_once __DIR__ . '/includes/sidebar.php';
                                         </span>
                                     </td>
                                     <td class="text-end">
-                                        <div class="btn-list flex-nowrap justify-content-end">
+                                        <div class="btn-list table-action-list">
                                             <a href="view_borrowing.php?id=<?= (int) $loan['id'] ?>" class="btn btn-sm">Details</a>
                                             <a href="returns.php?id=<?= (int) $loan['id'] ?>" class="btn btn-sm btn-success">
                                                 <i class="ti ti-package-import icon me-1" aria-hidden="true"></i>

@@ -368,8 +368,8 @@ require_once __DIR__ . '/includes/sidebar.php';
                                     </div>
                                 </div>
                                 <div class="col-12 col-sm-4">
-                                    <div class="btn-list flex-nowrap">
-                                        <button type="submit" class="btn btn-primary w-100">
+                                    <div class="filter-actions">
+                                        <button type="submit" class="btn btn-primary">
                                             <i class="ti ti-search icon me-1" aria-hidden="true"></i>
                                             Search
                                         </button>
@@ -436,13 +436,10 @@ require_once __DIR__ . '/includes/sidebar.php';
                                                 <?php endif; ?>
                                             </td>
                                             <td class="text-end">
-                                                <div class="btn-list flex-nowrap justify-content-end">
+                                                <div class="btn-list table-action-list">
                                                     <a href="categories.php?edit_id=<?= (int) $cat['id'] ?>"
                                                        class="btn btn-sm"
-                                                       title="Edit category">
-                                                        <i class="ti ti-edit icon me-1" aria-hidden="true"></i>
-                                                        Edit
-                                                    </a>
+                                                       title="Edit category">Edit</a>
 
                                                     <form method="POST"
                                                           action="categories.php"
@@ -456,10 +453,7 @@ require_once __DIR__ . '/includes/sidebar.php';
                                                         <input type="hidden" name="id" value="<?= (int) $cat['id'] ?>">
                                                         <button type="submit"
                                                                 class="btn btn-sm btn-outline-danger"
-                                                                title="Delete category">
-                                                            <i class="ti ti-trash icon me-1" aria-hidden="true"></i>
-                                                            Delete
-                                                        </button>
+                                                                title="Delete category">Delete</button>
                                                     </form>
                                                 </div>
                                             </td>

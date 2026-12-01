@@ -478,10 +478,7 @@ require_once __DIR__ . '/includes/sidebar.php';
                                     </td>
                                     <td class="text-end d-print-none no-print">
                                         <a href="view_equipment.php?id=<?= (int) $item['id'] ?>"
-                                           class="btn btn-sm">
-                                            <i class="ti ti-eye icon me-1" aria-hidden="true"></i>
-                                            View
-                                        </a>
+                                           class="btn btn-sm">View</a>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
