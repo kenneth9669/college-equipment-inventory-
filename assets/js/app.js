@@ -17,6 +17,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initDeleteConfirmations();
     initQuantityAndAvailabilityValidation();
     initPasswordConfirmation();
+    initPasswordVisibilityToggles();
     initFormValidation();
     initEquipmentFilter();
     initAutoDismissAlerts();
@@ -423,6 +424,34 @@ function initPasswordConfirmation() {
     if (parentForm) {
         parentForm.addEventListener('submit', syncPasswordValidity, true);
     }
+}
+
+/**
+ * 5b. Show / Hide Password Visibility Toggles (Login & Registration)
+ */
+function initPasswordVisibilityToggles() {
+    document.querySelectorAll('[data-password-toggle]').forEach((toggleBtn) => {
+        toggleBtn.addEventListener('click', () => {
+            const selector = toggleBtn.getAttribute('data-password-toggle') || '';
+            const input = selector ? document.querySelector(selector) : null;
+            if (!input) {
+                return;
+            }
+
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+
+            const icon = toggleBtn.querySelector('i');
+            if (icon) {
+                icon.classList.toggle('ti-eye', !isHidden);
+                icon.classList.toggle('ti-eye-off', isHidden);
+            }
+
+            const nextLabel = isHidden ? 'Hide password' : 'Show password';
+            toggleBtn.setAttribute('aria-label', nextLabel);
+            toggleBtn.setAttribute('title', nextLabel);
+        });
+    });
 }
 
 /**

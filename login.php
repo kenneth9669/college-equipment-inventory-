@@ -224,10 +224,7 @@ require_once __DIR__ . '/includes/header.php';
 
                 <div class="mb-3">
                     <label for="password" class="form-label required">Password</label>
-                    <div class="input-icon">
-                        <span class="input-icon-addon">
-                            <i class="ti ti-lock icon" aria-hidden="true"></i>
-                        </span>
+                    <div class="input-group input-group-flat">
                         <input type="password"
                                class="form-control"
                                id="password"
@@ -235,6 +232,15 @@ require_once __DIR__ . '/includes/header.php';
                                placeholder="Enter your password"
                                autocomplete="current-password"
                                required>
+                        <span class="input-group-text">
+                            <button type="button"
+                                    class="btn btn-link link-secondary p-0 border-0"
+                                    data-password-toggle="#password"
+                                    aria-label="Show password"
+                                    title="Show password">
+                                <i class="ti ti-eye icon" aria-hidden="true"></i>
+                            </button>
+                        </span>
                         <div class="invalid-feedback">Please enter your password.</div>
                     </div>
                 </div>
@@ -249,6 +255,10 @@ require_once __DIR__ . '/includes/header.php';
                 </div>
             </form>
         </div>
+    </div>
+
+    <div class="text-center text-secondary mt-3">
+        Don&rsquo;t have an account yet? <a href="register.php">Create an account</a>
     </div>
 
 <?php

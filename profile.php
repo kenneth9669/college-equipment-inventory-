@@ -123,7 +123,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 exit;
             } catch (PDOException $e) {
                 error_log('Update administrator profile error: ' . $e->getMessage());
-                $profileErrors[] = 'Unable to update the profile right now. Please try again.';
+                if ($e->getCode() === '23000') {
+                    $profileErrors[] = 'That email address is already associated with another account.';
+                } else {
+                    $profileErrors[] = 'Unable to update the profile right now. Please try again.';
+                }
             }
         }
     } elseif ($action === 'change_password') {

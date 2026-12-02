@@ -138,7 +138,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 }
             } catch (PDOException $e) {
                 error_log('Create user error: ' . $e->getMessage());
-                $errors[] = 'Database error while creating user.';
+                if ($e->getCode() === '23000') {
+                    $errors[] = 'That username, email address, or ID number is already in use by another account.';
+                } else {
+                    $errors[] = 'Database error while creating user.';
+                }
             }
         }
 
@@ -228,7 +232,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 }
             } catch (PDOException $e) {
                 error_log('Edit user error: ' . $e->getMessage());
-                $errors[] = 'Database error while updating user.';
+                if ($e->getCode() === '23000') {
+                    $errors[] = 'That email address or ID number is already in use by another account.';
+                } else {
+                    $errors[] = 'Database error while updating user.';
+                }
             }
         }
 

@@ -55,6 +55,8 @@ CREATE TABLE IF NOT EXISTS `admins` (
   `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_admins_username` (`username`),
+  UNIQUE KEY `uq_admins_email` (`email`),
+  UNIQUE KEY `uq_admins_id_number` (`id_number`),
   KEY `idx_admins_role` (`role`),
   KEY `idx_admins_department_id` (`department_id`),
   CONSTRAINT `fk_admins_department`

@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -57,7 +58,7 @@ if (!function_exists('renderTopNavbar')) {
         string $roleLabel,
         string $initials
     ): void {
-        ?>
+?>
         <header class="navbar navbar-expand-md d-none d-lg-flex d-print-none">
             <div class="container-xl">
                 <div class="d-flex align-items-center text-secondary small">
@@ -68,10 +69,10 @@ if (!function_exists('renderTopNavbar')) {
                 <div class="navbar-nav flex-row order-md-last align-items-center gap-2 ms-auto">
                     <div class="nav-item dropdown">
                         <a href="#"
-                           class="nav-link d-flex lh-1 text-reset p-0 align-items-center"
-                           data-bs-toggle="dropdown"
-                           aria-label="Open user menu"
-                           aria-expanded="false">
+                            class="nav-link d-flex lh-1 text-reset p-0 align-items-center"
+                            data-bs-toggle="dropdown"
+                            aria-label="Open user menu"
+                            aria-expanded="false">
                             <span class="avatar avatar-sm bg-blue-lt text-blue fw-semibold">
                                 <?= e($initials) ?>
                             </span>
@@ -104,8 +105,8 @@ if (!function_exists('renderTopNavbar')) {
                     </div>
 
                     <a href="profile.php"
-                       class="btn btn-sm btn-ghost-secondary d-none d-lg-inline-flex"
-                       title="Administrator Profile">
+                        class="btn btn-sm btn-ghost-secondary d-none d-lg-inline-flex"
+                        title="Administrator Profile">
                         <i class="ti ti-user-cog icon me-1" aria-hidden="true"></i>
                         Profile
                     </a>
@@ -117,12 +118,13 @@ if (!function_exists('renderTopNavbar')) {
                 </div>
             </div>
         </header>
-        <?php
+<?php
     }
 }
 ?>
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -137,5 +139,6 @@ if (!function_exists('renderTopNavbar')) {
     <!-- Custom Institutional Refinements & Print Rules -->
     <link href="assets/css/style.css" rel="stylesheet">
 </head>
+
 <body class="<?= $isPublicAuthLayout ? 'd-flex flex-column' : 'layout-fluid' ?>">
-<div class="page<?= $isPublicAuthLayout ? ' page-center' : '' ?>">
+    <div class="page<?= $isPublicAuthLayout ? ' page-center' : '' ?>">

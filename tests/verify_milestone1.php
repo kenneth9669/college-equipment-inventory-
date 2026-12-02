@@ -295,6 +295,7 @@ check(
 
 $validPostFiles = [
     'login.php',
+    'register.php',
     'logout.php',
     'add_equipment.php',
     'edit_equipment.php',
